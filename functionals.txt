@@ -1,0 +1,71 @@
+Ik ben bezig met een eigen personal assistant (PA, naam Sage). Zoiets als OpenClaw. Sage is de coordinator, de hub in een hub-and-spoke model. De spokes zijn 'agents' met kennis over bepaalde domeinen zoals mail. Een mail-agent-spoke kan vragen in het mail-domein oplossen. Waar ik tegenaan loop is het feit dat Sage wel al het een en ander kan via de spokes maar vragen waarvoor geen domein bestaat lastig kan oplossen.
+De huidige oplossing is een CCG (controlled capability growth) pipeline. Op basis van een labeling systeem en een registry met capabilities kan Sage zelf een spoke bouwen en mogelijk promoveren tot een blijvende spoke. Maar dit systeem kent 'flaws'. Een en ander wordt wellicht duidelijker vanuit de bijlage.
+Wil je dit document doornemen, je een beeld vormen van Sage, de CCG pipeline en de problemen bij het 'zelflerende' vermogen van Sage?
+Stel me eventueel vragen bij onduidelijkheden of eventuele aannames die je zou moeten doen.
+
+Ik zou het labelsysteem, of in ieder geval de mogelijkheden van Sage om te kunnen herkennen dat er iets gebouwd moet worden willen verbeteren. De minimale variant is dat Sage het herkent en komt met een 'bouwvoorstel'. Ik implementeer dat en Sage kan het testen/gebruiken. Maximaal is dat Sage het probleem herkent, een bouwvoorstel maakt en het zelf bouwt en implementeert. Wel HITL.
+Om hiertoe te komen zit ik aan het volgende te denken. Graag jou input, denkkracht, analytisch vermogen enzo om hier 'gaten in te schieten', aanvullingen te doen of iets geheel anders.
+Mijn idee is als volgt:
+Domeinen: specificeren het taakgebied. Bijvoorbeeld Mail, Agenda, Weer, enzovoort.
+Primitieven: zijn onderdelen van een domein en definieren wat je met het domein kunt. Bijvoorbeeld: mail_halen, afspraak_plannen, temperatuur_bepalen, enzovoort.
+In technische termen zou een domein een MCP kunnen zijn en de primitieven de tools van de mcp, of zoiets. Daarnaast moet er kennis van de 'omgeving' zijn. Op een vraag: "vriest het nu" moet Sage het domein Weer herkennen, de temperatuur kunnen opvragen van een locatie. Deze locatie zit dan in de basisgegevens van Sage.
+Heel belangrijk is het kunnen ontleden van een vraag naar domeinen en daarbinnen naar primitieven. In volgorde waarbij de output van het ene domein mogelijk overgaat als input voor het volgende domein. Voorbeeld:
+heb ik een mail van X met een afspraak erin en wil je die afspraak in mijn agenda zetten? Dat zijn domeinen Mail en Agenda. Primitieven Mail: mail zoeken (op naam), mail lezen (interpreteren, extraheren is LLM kennis). Dan Agenda domein met input de output van Mail domein. Primitieven: afspraken van een dag/periode bepalen/lezen, interpreteren, afspraak plannen.
+Ik zit dus aan zo'n soort systeem te denken. De 'ontleder' (van de vraag) en de taskplanner lijken me erg belangrijk.
+
+MODEL:
+Domein = een logisch taakgebied = een MCP-server (bijv. Mail, Agenda, Weather, Plex, CalorieTracker).
+Primitieven = de concrete tools/acties binnen dat domein (bijv. mail_search_by_sender, mail_read_and_extract, appointment_create_from_text).
+Ontleder + Task Planner = de nieuwe kern:
+Vraag → lijst van benodigde (Domein, Primitief)-paren.
+Met data-flow: output van primitief 1 (bijv. afspraak-tekst uit mail) wordt input voor primitief 2 (agenda).
+
+Omgeving/kennis = expliciet meenemen (user location, base preferences, beschikbare MCP’s) zodat Sage niet alleen “weer” herkent maar ook “huidige locatie” weet te gebruiken.
+Gap → bouwvoorstel: Als een domein of primitief ontbreekt → Sage geeft een gestructureerd voorstel (MCP-naam, vereiste primitieven, input/output schema’s, hints voor implementatie).
+HITL: Jij bouwt de MCP (of de primitief), registreert hem → Sage kan hem direct gebruiken.
+
+Dit is in feite een verfijning van je huidige Task Graph + Gap Detector, maar dan met betere semantiek en data-flow.
+
+STERKTES / ZWAKTES
+Sterktes van dit model
+
+Veel natuurlijker voor multi-domein vragen
+Jouw voorbeeld (“mail van X met afspraak → agenda”) is nu één planner-stap in plaats van twee losse labels die je handmatig moet koppelen. De planner kan expliciet edges maken: mail_read_and_extract_appointment → agenda_create_from_text.
+Past perfect bij MCP
+Een MCP-server is letterlijk een domein. De tools die hij exposeert zijn de primitieven. OpenClaw doet dit al min of meer; jij maakt het expliciet en rijk (met input/output schema’s).
+Bouwvoorstel wordt concreet
+In plaats van een vaag DYNAMIC:api_integration krijg je nu:
+“Nieuw domein CalorieTracker vereist primitieven: daily_intake_log, meal_add. Input: JSON met datum + voedingswaarde. Authenticatie via OAuth2 met env CALORIE_API_KEY.”
+Environment-awareness lost veel false gaps op
+“Vriest het nu?” → domein Weather + primitief temperature_current + context user_location=Amsterdam (uit base data). Geen nieuwe bouw nodig.
+Schaalbaar naar Scenario A
+Sage kan straks zelf een MCP-spec genereren die jij alleen nog hoeft te implementeren (100-regel template).
+
+Gaten / risico’s die ik zie (analytisch)
+Hier schiet ik gaten in, zoals je vroeg:
+
+Granulariteit-valkuil (de grootste)
+Wanneer is iets een “domein” en wanneer een “primitief”?
+Voorbeeld: Is “afspraak uit mail halen en in agenda zetten” één primitief (te breed) of twee (mail_read + agenda_create)?
+Als de ontleder te fijnmazig wordt, explodeert het aantal mogelijke (domein,primitief)-combinaties en wordt de planner traag/hallucineert hij.
+LLM blijft de bottleneck bij de ontleder
+De mapping “natuurlijke taal → gestructureerd (Domein + Primitief + Data-flow)” is nog steeds non-deterministisch. Je wint wel door een strak JSON-schema + few-shot examples in de prompt, maar het label-vocabulaire-probleem (uit sectie 8 van je document) blijft bestaan — alleen nu op twee niveaus.
+Data-flow validatie
+De planner moet niet alleen primitieven kiezen, maar ook checken of de output-type van de ene matcht met de input-type van de volgende (string → datetime, JSON → object, etc.). Anders krijg je runtime-fouten die Sage niet kan voorspellen.
+Registry-update
+Hoe registreert een nieuwe MCP zichzelf? Moet elke MCP een capabilities.json meeleveren met domein + lijst primitieven + schema’s? Anders kan de Gap Detector het niet zien.
+Overkill voor simpele vragen
+Als je dit te zwaar maakt, wordt een simpele “wat is het weer?” weer een dure Task-Graph call terwijl de huidige regex-heuristic het prima doet.
+Bouwvoorstel vs. echte bouw
+In de maximale variant (Sage bouwt zelf) blijf je tegen dezelfde CCG-problemen aanlopen (code_execution faalrate, env-vars, auth). Daarom is Scenario A (bouwen via HITL + MCP) slimmer.
+
+ALTERNATIEF IDEE
+Alternatief idee (als je iets geheel anders wilt)
+In plaats van Domein → Primitieven zou je ook kunnen gaan voor “Capability Contracts”: elke MCP declareert niet alleen wat hij kan, maar ook een formele contract (input/output + pre/post conditions). De planner wordt dan een soort constraint solver (heel licht, via LLM + kleine validatie). Dit is iets geavanceerder maar elimineert nog meer hallucinaties.
+
+Ik zou graag heel simpel willen beginnen met een programma (CLI is voldoende) die een vraag kan ontleden in domeinen en primitieven. Het programma moet dan al wel kennis hebben van domeinen die het kent en de bijbehorende primitieven. We stellen een aantal domeinen vast, bijvoorbeeld: Mail, Agenda, Weer en Plex. Ieder domein kent een korte beschrijving waarmee het domein wordt geidentificeerd / geassocieerd. Bijvoorbeeld: Mail: alle taken rond mailmanagement zoals opstellen/beantwoorden mail, verwijderen mail. Plex: Alle soorten vragen over artiesten, albums en tracks van de muziekverzameling. Beide domeinen kennen ook context zoals de te beheren mailbox met mailadres, de Plex libraries, enzovoort. Feitelijk zijn de domeinen MCP-servers (dus MCP per domein) en de primitieven zijn de gedefinieerde tools van een MCP.
+Het programma moet dan een vraag kunnen ontleden naar zijn domeinen en primitieven en dat tonen. Bijvoorbeeld: "How warm is het nu?" wordt Weer-domein, context: lokatie van gebruiker, primitief: get_temp(location, celcius), of zoiets.
+We kunnen dan beginnen met het stellen van allerlei soorten vragen en de resultaten analyseren.
+
+Waar ik eerst naar toe wil is niet bedachte primitieven bij bijvoorbeeld het Plex-domein, maar werkelijke. Kun je, vanuit de plex-api docs correcte primitieven destilleren? En kun je dat ook voor bijvoorbeeld de Google Mail API? Zo ja, dan kunnen we die primitieven gebruiken (wel als mockup, niet daadwerkelijke API-calls) om opnieuw even te testen.
+

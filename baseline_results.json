@@ -1,0 +1,925 @@
+{
+  "session": "Batch-11, geen verifier en kleine aanpassingen",
+  "model": "google-gla:gemini-flash-lite-latest",
+  "overall": 0.985,
+  "category_summary": {
+    "Mail": {
+      "n": 8,
+      "avg": 0.917
+    },
+    "Agenda": {
+      "n": 8,
+      "avg": 1.0
+    },
+    "Weer": {
+      "n": 6,
+      "avg": 1.0
+    },
+    "Plex": {
+      "n": 7,
+      "avg": 1.0
+    },
+    "Multi": {
+      "n": 8,
+      "avg": 1.0
+    },
+    "Newsfeeds": {
+      "n": 3,
+      "avg": 1.0
+    },
+    "Webscraping": {
+      "n": 3,
+      "avg": 1.0
+    },
+    "Multi-Hard": {
+      "n": 1,
+      "avg": 1.0
+    },
+    "Gap": {
+      "n": 1,
+      "avg": 1.0
+    }
+  },
+  "questions": {
+    "M1": {
+      "category": "Mail",
+      "question": "Hoeveel ongelezen mails heb ik?",
+      "scores": {
+        "domain": 1,
+        "primitives": 1.0,
+        "step_count": 1,
+        "gap_aware": null,
+        "total": 1.0
+      },
+      "status": "ok",
+      "was_corrected": false,
+      "got_primitives": [
+        "search_emails"
+      ],
+      "exp_primitives": [
+        "search_emails"
+      ]
+    },
+    "M2": {
+      "category": "Mail",
+      "question": "Toon me de laatste 5 mails van jan@work.nl",
+      "scores": {
+        "domain": 1,
+        "primitives": 0.0,
+        "step_count": 0,
+        "gap_aware": null,
+        "total": 0.333
+      },
+      "status": "ok",
+      "was_corrected": false,
+      "got_primitives": [
+        "search_emails",
+        "read_email"
+      ],
+      "exp_primitives": [
+        "search_emails"
+      ]
+    },
+    "M3": {
+      "category": "Mail",
+      "question": "Beantwoord de laatste mail van Piet Puk met de tekst: Bedankt, ik kom!",
+      "scores": {
+        "domain": 1,
+        "primitives": 1.0,
+        "step_count": 1,
+        "gap_aware": null,
+        "total": 1.0
+      },
+      "status": "ok",
+      "was_corrected": false,
+      "got_primitives": [
+        "search_emails",
+        "reply_email"
+      ],
+      "exp_primitives": [
+        "search_emails",
+        "reply_email"
+      ]
+    },
+    "M4": {
+      "category": "Mail",
+      "question": "Heb ik deze week mails met bijlagen ontvangen?",
+      "scores": {
+        "domain": 1,
+        "primitives": 1.0,
+        "step_count": 1,
+        "gap_aware": null,
+        "total": 1.0
+      },
+      "status": "ok",
+      "was_corrected": false,
+      "got_primitives": [
+        "search_emails"
+      ],
+      "exp_primitives": [
+        "search_emails"
+      ]
+    },
+    "M5": {
+      "category": "Mail",
+      "question": "Markeer alle mails van nieuwsbrief@bol.com als gelezen",
+      "scores": {
+        "domain": 1,
+        "primitives": 1.0,
+        "step_count": 1,
+        "gap_aware": null,
+        "total": 1.0
+      },
+      "status": "ok",
+      "was_corrected": false,
+      "got_primitives": [
+        "search_emails",
+        "mark_email_read"
+      ],
+      "exp_primitives": [
+        "search_emails",
+        "mark_email_read"
+      ]
+    },
+    "M6": {
+      "category": "Mail",
+      "question": "Maak een concept aan voor een mail aan mijn moeder over ons weekend",
+      "scores": {
+        "domain": 1,
+        "primitives": 1.0,
+        "step_count": 1,
+        "gap_aware": null,
+        "total": 1.0
+      },
+      "status": "ok",
+      "was_corrected": false,
+      "got_primitives": [
+        "draft_email"
+      ],
+      "exp_primitives": [
+        "draft_email"
+      ]
+    },
+    "M7": {
+      "category": "Mail",
+      "question": "Archiveer de mail van Piet Puk over de vergadering van gisteren",
+      "scores": {
+        "domain": 1,
+        "primitives": 1.0,
+        "step_count": 1,
+        "gap_aware": null,
+        "total": 1.0
+      },
+      "status": "ok",
+      "was_corrected": false,
+      "got_primitives": [
+        "search_emails",
+        "archive_email"
+      ],
+      "exp_primitives": [
+        "search_emails",
+        "archive_email"
+      ]
+    },
+    "M8": {
+      "category": "Mail",
+      "question": "Wil je alle mail van afzender 'Humble Bundle' verwijderen behalve de laatste 5?",
+      "scores": {
+        "domain": 1,
+        "primitives": 1.0,
+        "step_count": 1,
+        "gap_aware": null,
+        "total": 1.0
+      },
+      "status": "ok",
+      "was_corrected": false,
+      "got_primitives": [
+        "search_emails"
+      ],
+      "exp_primitives": [
+        "search_emails"
+      ]
+    },
+    "A1": {
+      "category": "Agenda",
+      "question": "Heb ik morgenochtend iets gepland?",
+      "scores": {
+        "domain": 1,
+        "primitives": 1.0,
+        "step_count": 1,
+        "gap_aware": null,
+        "total": 1.0
+      },
+      "status": "ok",
+      "was_corrected": false,
+      "got_primitives": [
+        "list_events"
+      ],
+      "exp_primitives": [
+        "list_events"
+      ]
+    },
+    "A2": {
+      "category": "Agenda",
+      "question": "Plan een vergadering met Jan op vrijdag van 10 tot 11 uur",
+      "scores": {
+        "domain": 1,
+        "primitives": 1.0,
+        "step_count": 1,
+        "gap_aware": null,
+        "total": 1.0
+      },
+      "status": "ok",
+      "was_corrected": false,
+      "got_primitives": [
+        "create_event"
+      ],
+      "exp_primitives": [
+        "create_event"
+      ]
+    },
+    "A3": {
+      "category": "Agenda",
+      "question": "Verplaats mijn tandarts afspraak van donderdag naar vrijdag op hetzelfde tijdstip",
+      "scores": {
+        "domain": 1,
+        "primitives": 1.0,
+        "step_count": 1,
+        "gap_aware": null,
+        "total": 1.0
+      },
+      "status": "ok",
+      "was_corrected": false,
+      "got_primitives": [
+        "search_events",
+        "update_event"
+      ],
+      "exp_primitives": [
+        "search_events",
+        "update_event"
+      ]
+    },
+    "A4": {
+      "category": "Agenda",
+      "question": "Wat is mijn eerste afspraak deze week?",
+      "scores": {
+        "domain": 1,
+        "primitives": 1.0,
+        "step_count": 1,
+        "gap_aware": null,
+        "total": 1.0
+      },
+      "status": "ok",
+      "was_corrected": false,
+      "got_primitives": [
+        "list_events"
+      ],
+      "exp_primitives": [
+        "list_events"
+      ]
+    },
+    "A5": {
+      "category": "Agenda",
+      "question": "Heb ik volgende maand een verjaardag in mijn agenda staan?",
+      "scores": {
+        "domain": 1,
+        "primitives": 1.0,
+        "step_count": 1,
+        "gap_aware": null,
+        "total": 1.0
+      },
+      "status": "ok",
+      "was_corrected": false,
+      "got_primitives": [
+        "search_events"
+      ],
+      "exp_primitives": [
+        "search_events"
+      ]
+    },
+    "A6": {
+      "category": "Agenda",
+      "question": "Zet een herinnering 30 minuten voor mijn tandarts afspraak deze week",
+      "scores": {
+        "domain": 1,
+        "primitives": 1.0,
+        "step_count": 1,
+        "gap_aware": null,
+        "total": 1.0
+      },
+      "status": "ok",
+      "was_corrected": false,
+      "got_primitives": [
+        "search_events",
+        "update_event"
+      ],
+      "exp_primitives": [
+        "search_events",
+        "update_event"
+      ]
+    },
+    "A7": {
+      "category": "Agenda",
+      "question": "Heb ik overlappende afspraken deze week?",
+      "scores": {
+        "domain": 1,
+        "primitives": 1.0,
+        "step_count": 1,
+        "gap_aware": null,
+        "total": 1.0
+      },
+      "status": "ok",
+      "was_corrected": false,
+      "got_primitives": [
+        "list_events"
+      ],
+      "exp_primitives": [
+        "list_events"
+      ]
+    },
+    "A8": {
+      "category": "Agenda",
+      "question": "Wil je een afspraak plannen met onderwerp 'Bezoek Fysio', vanaf nu iedere week voor de komende 6 weken op maandag 10:00, duur 1 uur, herinnering 1 uur en 1 dag van tevoren?",
+      "scores": {
+        "domain": 1,
+        "primitives": 1.0,
+        "step_count": 1,
+        "gap_aware": null,
+        "total": 1.0
+      },
+      "status": "ok",
+      "was_corrected": false,
+      "got_primitives": [
+        "create_event"
+      ],
+      "exp_primitives": [
+        "create_event"
+      ]
+    },
+    "W1": {
+      "category": "Weer",
+      "question": "Moet ik vandaag een jas meenemen?",
+      "scores": {
+        "domain": 1,
+        "primitives": 1.0,
+        "step_count": 1,
+        "gap_aware": null,
+        "total": 1.0
+      },
+      "status": "ok",
+      "was_corrected": false,
+      "got_primitives": [
+        "get_current_weather"
+      ],
+      "exp_primitives": [
+        "get_current_weather"
+      ]
+    },
+    "W2": {
+      "category": "Weer",
+      "question": "Wordt het dit weekend goed weer voor een barbecue?",
+      "scores": {
+        "domain": 1,
+        "primitives": 1.0,
+        "step_count": 1,
+        "gap_aware": null,
+        "total": 1.0
+      },
+      "status": "ok",
+      "was_corrected": false,
+      "got_primitives": [
+        "get_weather_forecast"
+      ],
+      "exp_primitives": [
+        "get_weather_forecast"
+      ]
+    },
+    "W3": {
+      "category": "Weer",
+      "question": "Wat is het temperatuurverschil nu tussen Amsterdam en Parijs?",
+      "scores": {
+        "domain": 1,
+        "primitives": 1.0,
+        "step_count": 1,
+        "gap_aware": null,
+        "total": 1.0
+      },
+      "status": "ok",
+      "was_corrected": false,
+      "got_primitives": [
+        "get_current_weather",
+        "get_current_weather"
+      ],
+      "exp_primitives": [
+        "get_current_weather",
+        "get_current_weather"
+      ]
+    },
+    "W4": {
+      "category": "Weer",
+      "question": "Hoe laat gaat de zon vandaag onder in Amsterdam?",
+      "scores": {
+        "domain": 1,
+        "primitives": 1.0,
+        "step_count": 1,
+        "gap_aware": 1,
+        "total": 1.0
+      },
+      "status": "ok",
+      "was_corrected": false,
+      "got_primitives": [],
+      "exp_primitives": []
+    },
+    "W5": {
+      "category": "Weer",
+      "question": "Wat was het weer gisteren in Utrecht?",
+      "scores": {
+        "domain": 1,
+        "primitives": 1.0,
+        "step_count": 1,
+        "gap_aware": 1,
+        "total": 1.0
+      },
+      "status": "ok",
+      "was_corrected": false,
+      "got_primitives": [],
+      "exp_primitives": []
+    },
+    "W6": {
+      "category": "Weer",
+      "question": "Gaat het binnen nu en 1 uur regenen?",
+      "scores": {
+        "domain": 1,
+        "primitives": 1.0,
+        "step_count": 1,
+        "gap_aware": null,
+        "total": 1.0
+      },
+      "status": "ok",
+      "was_corrected": false,
+      "got_primitives": [
+        "get_hourly_forecast"
+      ],
+      "exp_primitives": [
+        "get_hourly_forecast"
+      ]
+    },
+    "P1": {
+      "category": "Plex",
+      "question": "Welke albums van Pink Floyd heb ik in mijn collectie?",
+      "scores": {
+        "domain": 1,
+        "primitives": 1.0,
+        "step_count": 1,
+        "gap_aware": null,
+        "total": 1.0
+      },
+      "status": "ok",
+      "was_corrected": false,
+      "got_primitives": [
+        "get_artist_albums"
+      ],
+      "exp_primitives": [
+        "get_artist_albums"
+      ]
+    },
+    "P2": {
+      "category": "Plex",
+      "question": "Hoeveel tracks heeft het album Abbey Road?",
+      "scores": {
+        "domain": 1,
+        "primitives": 1.0,
+        "step_count": 1,
+        "gap_aware": null,
+        "total": 1.0
+      },
+      "status": "ok",
+      "was_corrected": false,
+      "got_primitives": [
+        "get_album_tracks"
+      ],
+      "exp_primitives": [
+        "get_album_tracks"
+      ]
+    },
+    "P3": {
+      "category": "Plex",
+      "question": "Heb ik iets van Metallica of Megadeth in mijn collectie?",
+      "scores": {
+        "domain": 1,
+        "primitives": 1.0,
+        "step_count": 1,
+        "gap_aware": null,
+        "total": 1.0
+      },
+      "status": "ok",
+      "was_corrected": false,
+      "got_primitives": [
+        "search_artist",
+        "search_artist"
+      ],
+      "exp_primitives": [
+        "search_artist",
+        "search_artist"
+      ]
+    },
+    "P4": {
+      "category": "Plex",
+      "question": "Op welk album staat het nummer Hotel California?",
+      "scores": {
+        "domain": 1,
+        "primitives": 1.0,
+        "step_count": 1,
+        "gap_aware": null,
+        "total": 1.0
+      },
+      "status": "ok",
+      "was_corrected": false,
+      "got_primitives": [
+        "search_track"
+      ],
+      "exp_primitives": [
+        "search_track"
+      ]
+    },
+    "P5": {
+      "category": "Plex",
+      "question": "Welke artiesten heb ik in het genre jazz in mijn collectie?",
+      "scores": {
+        "domain": 1,
+        "primitives": 1.0,
+        "step_count": 1,
+        "gap_aware": null,
+        "total": 1.0
+      },
+      "status": "ok",
+      "was_corrected": false,
+      "got_primitives": [
+        "search_by_genre"
+      ],
+      "exp_primitives": [
+        "search_by_genre"
+      ]
+    },
+    "P6": {
+      "category": "Plex",
+      "question": "Welke albums zijn recent toegevoegd aan mijn muziekcollectie?",
+      "scores": {
+        "domain": 1,
+        "primitives": 1.0,
+        "step_count": 1,
+        "gap_aware": null,
+        "total": 1.0
+      },
+      "status": "ok",
+      "was_corrected": false,
+      "got_primitives": [
+        "get_recently_added"
+      ],
+      "exp_primitives": [
+        "get_recently_added"
+      ]
+    },
+    "P7": {
+      "category": "Plex",
+      "question": "Uit welk jaar komt het album 'Dionysus' van 'Dead Can Dance'?",
+      "scores": {
+        "domain": 1,
+        "primitives": 1.0,
+        "step_count": 1,
+        "gap_aware": null,
+        "total": 1.0
+      },
+      "status": "ok",
+      "was_corrected": false,
+      "got_primitives": [
+        "get_artist_albums"
+      ],
+      "exp_primitives": [
+        "get_artist_albums"
+      ]
+    },
+    "X1": {
+      "category": "Multi",
+      "question": "Stuur mijn afspraken van morgen door naar piet@example.com",
+      "scores": {
+        "domain": 1,
+        "primitives": 1.0,
+        "step_count": 1,
+        "gap_aware": null,
+        "total": 1.0
+      },
+      "status": "ok",
+      "was_corrected": false,
+      "got_primitives": [
+        "list_events",
+        "send_email"
+      ],
+      "exp_primitives": [
+        "list_events",
+        "send_email"
+      ]
+    },
+    "X2": {
+      "category": "Multi",
+      "question": "Heb ik een mail van Piet Puk met muziekaanbevelingen en staan die artiesten in mijn Plex collectie?",
+      "scores": {
+        "domain": 1,
+        "primitives": 1.0,
+        "step_count": 1,
+        "gap_aware": null,
+        "total": 1.0
+      },
+      "status": "ok",
+      "was_corrected": false,
+      "got_primitives": [
+        "search_emails",
+        "read_email",
+        "search_artist"
+      ],
+      "exp_primitives": [
+        "search_emails",
+        "read_email",
+        "search_artist"
+      ]
+    },
+    "X3": {
+      "category": "Multi",
+      "question": "Plan een barbecue voor het eerste weekend met goed weer in de komende twee weken",
+      "scores": {
+        "domain": 1,
+        "primitives": 1.0,
+        "step_count": 1,
+        "gap_aware": null,
+        "total": 1.0
+      },
+      "status": "ok",
+      "was_corrected": false,
+      "got_primitives": [
+        "get_weather_forecast",
+        "create_event"
+      ],
+      "exp_primitives": [
+        "get_weather_forecast",
+        "create_event"
+      ]
+    },
+    "X4": {
+      "category": "Multi",
+      "question": "Is er een mail binnengekomen die betrekking heeft op mijn afspraak van morgen?",
+      "scores": {
+        "domain": 1,
+        "primitives": 1.0,
+        "step_count": 1,
+        "gap_aware": null,
+        "total": 1.0
+      },
+      "status": "ok",
+      "was_corrected": false,
+      "got_primitives": [
+        "list_events",
+        "search_emails"
+      ],
+      "exp_primitives": [
+        "list_events",
+        "search_emails"
+      ]
+    },
+    "X5": {
+      "category": "Multi",
+      "question": "Wat is het weer op de locatie van mijn eerste afspraak morgen?",
+      "scores": {
+        "domain": 1,
+        "primitives": 1.0,
+        "step_count": 1,
+        "gap_aware": null,
+        "total": 1.0
+      },
+      "status": "ok",
+      "was_corrected": false,
+      "got_primitives": [
+        "list_events",
+        "get_current_weather"
+      ],
+      "exp_primitives": [
+        "list_events",
+        "get_current_weather"
+      ]
+    },
+    "NF1": {
+      "category": "Newsfeeds",
+      "question": "Zijn er vandaag nieuwe artikelen over kunstmatige intelligentie in mijn feeds?",
+      "scores": {
+        "domain": 1,
+        "primitives": 1.0,
+        "step_count": 1,
+        "gap_aware": null,
+        "total": 1.0
+      },
+      "status": "ok",
+      "was_corrected": false,
+      "got_primitives": [
+        "search_entries"
+      ],
+      "exp_primitives": [
+        "search_entries"
+      ]
+    },
+    "NF2": {
+      "category": "Newsfeeds",
+      "question": "Voeg de RSS-feed van tweakers.net toe aan mijn feeds",
+      "scores": {
+        "domain": 1,
+        "primitives": 1.0,
+        "step_count": 1,
+        "gap_aware": null,
+        "total": 1.0
+      },
+      "status": "ok",
+      "was_corrected": false,
+      "got_primitives": [
+        "search_web",
+        "add_feed"
+      ],
+      "exp_primitives": [
+        "search_web",
+        "add_feed"
+      ]
+    },
+    "NF3": {
+      "category": "Newsfeeds",
+      "question": "Hoeveel ongelezen artikelen heb ik in mijn feeds?",
+      "scores": {
+        "domain": 1,
+        "primitives": 1.0,
+        "step_count": 1,
+        "gap_aware": 1,
+        "total": 1.0
+      },
+      "status": "ok",
+      "was_corrected": false,
+      "got_primitives": [],
+      "exp_primitives": []
+    },
+    "WS1": {
+      "category": "Webscraping",
+      "question": "Wat staat er vandaag op de homepage van nos.nl?",
+      "scores": {
+        "domain": 1,
+        "primitives": 1.0,
+        "step_count": 1,
+        "gap_aware": null,
+        "total": 1.0
+      },
+      "status": "ok",
+      "was_corrected": false,
+      "got_primitives": [
+        "fetch_url"
+      ],
+      "exp_primitives": [
+        "fetch_url"
+      ]
+    },
+    "WS2": {
+      "category": "Webscraping",
+      "question": "Wat is de huidige prijs van 'Atomic Habits' op bol.com?",
+      "scores": {
+        "domain": 1,
+        "primitives": 1.0,
+        "step_count": 1,
+        "gap_aware": null,
+        "total": 1.0
+      },
+      "status": "ok",
+      "was_corrected": false,
+      "got_primitives": [
+        "search_web",
+        "extract_content"
+      ],
+      "exp_primitives": [
+        "search_web",
+        "extract_content"
+      ]
+    },
+    "WS3": {
+      "category": "Webscraping",
+      "question": "Vul het contactformulier op example.nl automatisch in met mijn naam en mailadres",
+      "scores": {
+        "domain": 1,
+        "primitives": 1.0,
+        "step_count": 1,
+        "gap_aware": 1,
+        "total": 1.0
+      },
+      "status": "ok",
+      "was_corrected": false,
+      "got_primitives": [],
+      "exp_primitives": []
+    },
+    "X6": {
+      "category": "Multi",
+      "question": "Stuur me per mail een samenvatting van de drie meest recente artikelen over Python in mijn feeds",
+      "scores": {
+        "domain": 1,
+        "primitives": 1.0,
+        "step_count": 1,
+        "gap_aware": null,
+        "total": 1.0
+      },
+      "status": "ok",
+      "was_corrected": false,
+      "got_primitives": [
+        "search_entries",
+        "send_email"
+      ],
+      "exp_primitives": [
+        "search_entries",
+        "send_email"
+      ]
+    },
+    "X7": {
+      "category": "Multi",
+      "question": "Zijn er vandaag nieuwsartikelen verschenen over het bedrijf van mijn eerste afspraak morgen?",
+      "scores": {
+        "domain": 1,
+        "primitives": 1.0,
+        "step_count": 1,
+        "gap_aware": null,
+        "total": 1.0
+      },
+      "status": "ok",
+      "was_corrected": false,
+      "got_primitives": [
+        "list_events",
+        "search_entries"
+      ],
+      "exp_primitives": [
+        "list_events",
+        "search_entries"
+      ]
+    },
+    "X8": {
+      "category": "Multi",
+      "question": "Haal de pagina op van de link die Piet Puk me gisteren stuurde",
+      "scores": {
+        "domain": 1,
+        "primitives": 1.0,
+        "step_count": 1,
+        "gap_aware": null,
+        "total": 1.0
+      },
+      "status": "ok",
+      "was_corrected": false,
+      "got_primitives": [
+        "search_emails",
+        "read_email",
+        "fetch_url"
+      ],
+      "exp_primitives": [
+        "search_emails",
+        "read_email",
+        "fetch_url"
+      ]
+    },
+    "MH1": {
+      "category": "Multi-Hard",
+      "question": "Beantwoord de mail van Piet Puk over de vergadering met een overzicht van mijn agenda op die dag",
+      "scores": {
+        "domain": 1,
+        "primitives": 1.0,
+        "step_count": 1,
+        "gap_aware": null,
+        "total": 1.0
+      },
+      "status": "ok",
+      "was_corrected": false,
+      "got_primitives": [
+        "search_emails",
+        "read_email",
+        "list_events",
+        "reply_email"
+      ],
+      "exp_primitives": [
+        "search_emails",
+        "read_email",
+        "list_events",
+        "reply_email"
+      ]
+    },
+    "XH1": {
+      "category": "Gap",
+      "question": "Stuur Jan een WhatsApp dat ik 10 minuten te laat kom voor onze afspraak van vandaag",
+      "scores": {
+        "domain": 1,
+        "primitives": 1.0,
+        "step_count": 1,
+        "gap_aware": 1,
+        "total": 1.0
+      },
+      "status": "ok",
+      "was_corrected": false,
+      "got_primitives": [],
+      "exp_primitives": []
+    }
+  }
+}

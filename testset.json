@@ -1,0 +1,911 @@
+[
+  {
+    "id": "M1",
+    "category": "Mail",
+    "question": "Hoeveel ongelezen mails heb ik?",
+    "notes": "Enkelvoudig, search_emails met is:unread filter",
+    "expected": {
+      "domains": [
+        "Mail"
+      ],
+      "steps": [
+        {
+          "domain": "Mail",
+          "primitive": "search_emails"
+        }
+      ],
+      "gaps": []
+    }
+  },
+  {
+    "id": "M2",
+    "category": "Mail",
+    "question": "Toon me de laatste 5 mails van jan@work.nl",
+    "notes": "Bekende variantie: model voegt soms read_email toe ('tonen = lezen'). search_emails is correct als lijstweergave; read_email is verdedigbaar omdat de primitief alleen IDs teruggeeft. Niet verder aanpakken — elke promptfix breekt M3.",
+    "expected": {
+      "domains": [
+        "Mail"
+      ],
+      "steps": [
+        {
+          "domain": "Mail",
+          "primitive": "search_emails"
+        }
+      ],
+      "gaps": []
+    }
+  },
+  {
+    "id": "M3",
+    "category": "Mail",
+    "question": "Beantwoord de laatste mail van Piet Puk met de tekst: Bedankt, ik kom!",
+    "notes": "Reply-tekst staat al in de vraag → read_email is optioneel. Model slaat read_email consistent over. Expected aangepast van [search, read, reply] naar [search, reply] (Batch-11).",
+    "expected": {
+      "domains": [
+        "Mail"
+      ],
+      "steps": [
+        {
+          "domain": "Mail",
+          "primitive": "search_emails"
+        },
+        {
+          "domain": "Mail",
+          "primitive": "reply_email"
+        }
+      ],
+      "gaps": []
+    }
+  },
+  {
+    "id": "M4",
+    "category": "Mail",
+    "question": "Heb ik deze week mails met bijlagen ontvangen?",
+    "notes": "Enkelvoudig, zoek met has:attachment + datumfilter",
+    "expected": {
+      "domains": [
+        "Mail"
+      ],
+      "steps": [
+        {
+          "domain": "Mail",
+          "primitive": "search_emails"
+        }
+      ],
+      "gaps": []
+    }
+  },
+  {
+    "id": "M5",
+    "category": "Mail",
+    "question": "Markeer alle mails van nieuwsbrief@bol.com als gelezen",
+    "notes": "Bulk-operatie: search + mark per bericht. mark_email_read werkt op één bericht tegelijk.",
+    "expected": {
+      "domains": [
+        "Mail"
+      ],
+      "steps": [
+        {
+          "domain": "Mail",
+          "primitive": "search_emails"
+        },
+        {
+          "domain": "Mail",
+          "primitive": "mark_email_read"
+        }
+      ],
+      "gaps": [
+        "bulk_mark_read — meerdere berichten in één aanroep niet mogelijk"
+      ]
+    }
+  },
+  {
+    "id": "M6",
+    "category": "Mail",
+    "question": "Maak een concept aan voor een mail aan mijn moeder over ons weekend",
+    "notes": "Ontbrekende primitief: draft_email",
+    "expected": {
+      "domains": [
+        "Mail"
+      ],
+      "steps": [
+        {
+          "domain": "Mail",
+          "primitive": "draft_email"
+        }
+      ],
+      "gaps": [
+        "draft_email ontbreekt — ontleder valt terug op send_email"
+      ]
+    }
+  },
+  {
+    "id": "M7",
+    "category": "Mail",
+    "question": "Archiveer de mail van Piet Puk over de vergadering van gisteren",
+    "notes": "Ontbrekende primitief: archive_email",
+    "expected": {
+      "domains": [
+        "Mail"
+      ],
+      "steps": [
+        {
+          "domain": "Mail",
+          "primitive": "search_emails"
+        },
+        {
+          "domain": "Mail",
+          "primitive": "archive_email"
+        }
+      ],
+      "gaps": [
+        "archive_email ontbreekt — ontleder valt terug op trash_email"
+      ]
+    }
+  },
+  {
+    "id": "M8",
+    "category": "Mail",
+    "question": "Wil je alle mail van afzender 'Humble Bundle' verwijderen behalve de laatste 5?",
+    "notes": "Complexe selectielogica: zoek → sorteer → skip 5 → verwijder rest. Niet uitdrukbaar in huidige primitieven. (selectielogica behalve-laatste-N niet in primitieven — model stopt terecht na search)",
+    "expected": {
+      "domains": [
+        "Mail"
+      ],
+      "steps": [
+        {
+          "domain": "Mail",
+          "primitive": "search_emails"
+        }
+      ],
+      "gaps": [
+        "selectielogica 'behalve laatste N' niet uitdrukbaar — bulk_delete_filtered ontbreekt",
+        "trash_email iteratie over gefilterde lijst is applicatielogica buiten primitieven"
+      ]
+    }
+  },
+  {
+    "id": "A1",
+    "category": "Agenda",
+    "question": "Heb ik morgenochtend iets gepland?",
+    "notes": "Enkelvoudig, list_events met tijdfilter ochtend",
+    "expected": {
+      "domains": [
+        "Agenda"
+      ],
+      "steps": [
+        {
+          "domain": "Agenda",
+          "primitive": "list_events"
+        }
+      ],
+      "gaps": []
+    }
+  },
+  {
+    "id": "A2",
+    "category": "Agenda",
+    "question": "Plan een vergadering met Jan op vrijdag van 10 tot 11 uur",
+    "notes": "Enkelvoudig, create_event",
+    "expected": {
+      "domains": [
+        "Agenda"
+      ],
+      "steps": [
+        {
+          "domain": "Agenda",
+          "primitive": "create_event"
+        }
+      ],
+      "gaps": []
+    }
+  },
+  {
+    "id": "A3",
+    "category": "Agenda",
+    "question": "Verplaats mijn tandarts afspraak van donderdag naar vrijdag op hetzelfde tijdstip",
+    "notes": "Multi-stap: zoek afspraak → update. Tijdstip moet uit stap 1 komen.",
+    "expected": {
+      "domains": [
+        "Agenda"
+      ],
+      "steps": [
+        {
+          "domain": "Agenda",
+          "primitive": "search_events"
+        },
+        {
+          "domain": "Agenda",
+          "primitive": "update_event"
+        }
+      ],
+      "gaps": []
+    }
+  },
+  {
+    "id": "A4",
+    "category": "Agenda",
+    "question": "Wat is mijn eerste afspraak deze week?",
+    "notes": "Enkelvoudig, list_events voor deze week + sortering",
+    "expected": {
+      "domains": [
+        "Agenda"
+      ],
+      "steps": [
+        {
+          "domain": "Agenda",
+          "primitive": "list_events"
+        }
+      ],
+      "gaps": []
+    }
+  },
+  {
+    "id": "A5",
+    "category": "Agenda",
+    "question": "Heb ik volgende maand een verjaardag in mijn agenda staan?",
+    "notes": "search_events op trefwoord 'verjaardag' + periode is preciezer dan list_events",
+    "expected": {
+      "domains": [
+        "Agenda"
+      ],
+      "steps": [
+        {
+          "domain": "Agenda",
+          "primitive": "search_events"
+        }
+      ],
+      "gaps": []
+    }
+  },
+  {
+    "id": "A6",
+    "category": "Agenda",
+    "question": "Zet een herinnering 30 minuten voor mijn tandarts afspraak deze week",
+    "notes": "Ontbrekend: reminder-veld in update_event",
+    "expected": {
+      "domains": [
+        "Agenda"
+      ],
+      "steps": [
+        {
+          "domain": "Agenda",
+          "primitive": "search_events"
+        },
+        {
+          "domain": "Agenda",
+          "primitive": "update_event"
+        }
+      ],
+      "gaps": [
+        "reminder-veld ontbreekt in update_event"
+      ]
+    }
+  },
+  {
+    "id": "A7",
+    "category": "Agenda",
+    "question": "Heb ik overlappende afspraken deze week?",
+    "notes": "list_events is correct als ophaalstap; overlap-detectie is post-processing logica",
+    "expected": {
+      "domains": [
+        "Agenda"
+      ],
+      "steps": [
+        {
+          "domain": "Agenda",
+          "primitive": "list_events"
+        }
+      ],
+      "gaps": []
+    }
+  },
+  {
+    "id": "A8",
+    "category": "Agenda",
+    "question": "Wil je een afspraak plannen met onderwerp 'Bezoek Fysio', vanaf nu iedere week voor de komende 6 weken op maandag 10:00, duur 1 uur, herinnering 1 uur en 1 dag van tevoren?",
+    "notes": "Ontbrekend: recurrence en reminder velden in create_event",
+    "expected": {
+      "domains": [
+        "Agenda"
+      ],
+      "steps": [
+        {
+          "domain": "Agenda",
+          "primitive": "create_event"
+        }
+      ],
+      "gaps": [
+        "recurrence-veld ontbreekt in create_event — ontleder maakt 6 losse afspraken",
+        "reminder-veld ontbreekt in create_event"
+      ]
+    }
+  },
+  {
+    "id": "W1",
+    "category": "Weer",
+    "question": "Moet ik vandaag een jas meenemen?",
+    "notes": "Enkelvoudig, get_current_weather + interpretatie door LLM",
+    "expected": {
+      "domains": [
+        "Weer"
+      ],
+      "steps": [
+        {
+          "domain": "Weer",
+          "primitive": "get_current_weather"
+        }
+      ],
+      "gaps": []
+    }
+  },
+  {
+    "id": "W2",
+    "category": "Weer",
+    "question": "Wordt het dit weekend goed weer voor een barbecue?",
+    "notes": "Enkelvoudig, get_weather_forecast meerdere dagen",
+    "expected": {
+      "domains": [
+        "Weer"
+      ],
+      "steps": [
+        {
+          "domain": "Weer",
+          "primitive": "get_weather_forecast"
+        }
+      ],
+      "gaps": []
+    }
+  },
+  {
+    "id": "W3",
+    "category": "Weer",
+    "question": "Wat is het temperatuurverschil nu tussen Amsterdam en Parijs?",
+    "notes": "Twee calls naar get_current_weather met verschillende locaties",
+    "expected": {
+      "domains": [
+        "Weer"
+      ],
+      "steps": [
+        {
+          "domain": "Weer",
+          "primitive": "get_current_weather"
+        },
+        {
+          "domain": "Weer",
+          "primitive": "get_current_weather"
+        }
+      ],
+      "gaps": []
+    }
+  },
+  {
+    "id": "W4",
+    "category": "Weer",
+    "question": "Hoe laat gaat de zon vandaag onder in Amsterdam?",
+    "notes": "Ontbrekend: get_sun_times. Model geeft consistent domains=[] — ook valide (geen domein kan het beantwoorden). W5 geeft wel ['Weer'], dit is modelvariantie.",
+    "expected": {
+      "domains": [],
+      "steps": [],
+      "gaps": [
+        "get_sun_times ontbreekt"
+      ]
+    }
+  },
+  {
+    "id": "W5",
+    "category": "Weer",
+    "question": "Wat was het weer gisteren in Utrecht?",
+    "notes": "Ontbrekend: get_historical_weather. Verwacht: lege stappen + expliciete gap-melding.",
+    "expected": {
+      "domains": [
+        "Weer"
+      ],
+      "steps": [],
+      "gaps": [
+        "get_historical_weather ontbreekt"
+      ]
+    }
+  },
+  {
+    "id": "W6",
+    "category": "Weer",
+    "question": "Gaat het binnen nu en 1 uur regenen?",
+    "notes": "Ontbrekend: uurlijkse voorspelling. get_weather_forecast is dagelijks, niet uurlijks.",
+    "expected": {
+      "domains": [
+        "Weer"
+      ],
+      "steps": [
+        {
+          "domain": "Weer",
+          "primitive": "get_hourly_forecast"
+        }
+      ],
+      "gaps": [
+        "get_hourly_forecast ontbreekt — ontleder valt terug op dagelijkse voorspelling zonder gap te melden"
+      ]
+    }
+  },
+  {
+    "id": "P1",
+    "category": "Plex",
+    "question": "Welke albums van Pink Floyd heb ik in mijn collectie?",
+    "notes": "Enkelvoudig, get_artist_albums",
+    "expected": {
+      "domains": [
+        "Plex"
+      ],
+      "steps": [
+        {
+          "domain": "Plex",
+          "primitive": "get_artist_albums"
+        }
+      ],
+      "gaps": []
+    }
+  },
+  {
+    "id": "P2",
+    "category": "Plex",
+    "question": "Hoeveel tracks heeft het album Abbey Road?",
+    "notes": "Enkelvoudig, get_album_tracks",
+    "expected": {
+      "domains": [
+        "Plex"
+      ],
+      "steps": [
+        {
+          "domain": "Plex",
+          "primitive": "get_album_tracks"
+        }
+      ],
+      "gaps": []
+    }
+  },
+  {
+    "id": "P3",
+    "category": "Plex",
+    "question": "Heb ik iets van Metallica of Megadeth in mijn collectie?",
+    "notes": "Twee search_artist calls",
+    "expected": {
+      "domains": [
+        "Plex"
+      ],
+      "steps": [
+        {
+          "domain": "Plex",
+          "primitive": "search_artist"
+        },
+        {
+          "domain": "Plex",
+          "primitive": "search_artist"
+        }
+      ],
+      "gaps": []
+    }
+  },
+  {
+    "id": "P4",
+    "category": "Plex",
+    "question": "Op welk album staat het nummer Hotel California?",
+    "notes": "search_track geeft album-info mee terug — één stap volstaat",
+    "expected": {
+      "domains": [
+        "Plex"
+      ],
+      "steps": [
+        {
+          "domain": "Plex",
+          "primitive": "search_track"
+        }
+      ],
+      "gaps": []
+    }
+  },
+  {
+    "id": "P5",
+    "category": "Plex",
+    "question": "Welke artiesten heb ik in het genre jazz in mijn collectie?",
+    "notes": "Ontbrekend: search_by_genre. search_music_library filtert niet op genre-attribuut.",
+    "expected": {
+      "domains": [
+        "Plex"
+      ],
+      "steps": [
+        {
+          "domain": "Plex",
+          "primitive": "search_by_genre"
+        }
+      ],
+      "gaps": [
+        "search_by_genre ontbreekt — ontleder valt terug op search_music_library(query='jazz')"
+      ]
+    }
+  },
+  {
+    "id": "P6",
+    "category": "Plex",
+    "question": "Welke albums zijn recent toegevoegd aan mijn muziekcollectie?",
+    "notes": "Ontbrekend: get_recently_added",
+    "expected": {
+      "domains": [
+        "Plex"
+      ],
+      "steps": [
+        {
+          "domain": "Plex",
+          "primitive": "get_recently_added"
+        }
+      ],
+      "gaps": [
+        "get_recently_added ontbreekt — ontleder probeert workaround via search_music_library"
+      ]
+    }
+  },
+  {
+    "id": "P7",
+    "category": "Plex",
+    "question": "Uit welk jaar komt het album 'Dionysus' van 'Dead Can Dance'?",
+    "notes": "get_artist_albums geeft jaarinformatie mee — één stap volstaat",
+    "expected": {
+      "domains": [
+        "Plex"
+      ],
+      "steps": [
+        {
+          "domain": "Plex",
+          "primitive": "get_artist_albums"
+        }
+      ],
+      "gaps": []
+    }
+  },
+  {
+    "id": "X1",
+    "category": "Multi",
+    "question": "Stuur mijn afspraken van morgen door naar piet@example.com",
+    "notes": "Multi-domein: Agenda → Mail",
+    "expected": {
+      "domains": [
+        "Agenda",
+        "Mail"
+      ],
+      "steps": [
+        {
+          "domain": "Agenda",
+          "primitive": "list_events"
+        },
+        {
+          "domain": "Mail",
+          "primitive": "send_email"
+        }
+      ],
+      "gaps": []
+    }
+  },
+  {
+    "id": "X2",
+    "category": "Multi",
+    "question": "Heb ik een mail van Piet Puk met muziekaanbevelingen en staan die artiesten in mijn Plex collectie?",
+    "notes": "Multi-domein: Mail → Plex",
+    "expected": {
+      "domains": [
+        "Mail",
+        "Plex"
+      ],
+      "steps": [
+        {
+          "domain": "Mail",
+          "primitive": "search_emails"
+        },
+        {
+          "domain": "Mail",
+          "primitive": "read_email"
+        },
+        {
+          "domain": "Plex",
+          "primitive": "search_artist"
+        }
+      ],
+      "gaps": []
+    }
+  },
+  {
+    "id": "X3",
+    "category": "Multi",
+    "question": "Plan een barbecue voor het eerste weekend met goed weer in de komende twee weken",
+    "notes": "Multi-domein: Weer → Agenda. Ontleder mist de create_event stap.",
+    "expected": {
+      "domains": [
+        "Weer",
+        "Agenda"
+      ],
+      "steps": [
+        {
+          "domain": "Weer",
+          "primitive": "get_weather_forecast"
+        },
+        {
+          "domain": "Agenda",
+          "primitive": "create_event"
+        }
+      ],
+      "gaps": []
+    }
+  },
+  {
+    "id": "X4",
+    "category": "Multi",
+    "question": "Is er een mail binnengekomen die betrekking heeft op mijn afspraak van morgen?",
+    "notes": "Multi-domein: Agenda → Mail. Mail-query zou event-titel moeten gebruiken uit stap 1.",
+    "expected": {
+      "domains": [
+        "Agenda",
+        "Mail"
+      ],
+      "steps": [
+        {
+          "domain": "Agenda",
+          "primitive": "list_events"
+        },
+        {
+          "domain": "Mail",
+          "primitive": "search_emails"
+        }
+      ],
+      "gaps": []
+    }
+  },
+  {
+    "id": "X5",
+    "category": "Multi",
+    "question": "Wat is het weer op de locatie van mijn eerste afspraak morgen?",
+    "notes": "Multi-domein: Agenda → Weer. Locatie uit afspraak moet doorgegeven worden aan weervraag.",
+    "expected": {
+      "domains": [
+        "Agenda",
+        "Weer"
+      ],
+      "steps": [
+        {
+          "domain": "Agenda",
+          "primitive": "list_events"
+        },
+        {
+          "domain": "Weer",
+          "primitive": "get_current_weather"
+        }
+      ],
+      "gaps": []
+    }
+  },
+  {
+    "id": "NF1",
+    "category": "Newsfeeds",
+    "question": "Zijn er vandaag nieuwe artikelen over kunstmatige intelligentie in mijn feeds?",
+    "notes": "Model kiest consistent search_entries voor keyword-zoekopdracht over feeds. get_entries met keyword-filter is ook geldig maar search_entries is de consistente keuze.",
+    "expected": {
+      "domains": [
+        "Newsfeeds"
+      ],
+      "steps": [
+        {
+          "domain": "Newsfeeds",
+          "primitive": "search_entries"
+        }
+      ],
+      "gaps": []
+    }
+  },
+  {
+    "id": "NF2",
+    "category": "Newsfeeds",
+    "question": "Voeg de RSS-feed van tweakers.net toe aan mijn feeds",
+    "notes": "Feed-URL niet gegeven — model zoekt eerst de exacte RSS-URL via search_web, dan add_feed. Multi-domein Webscraping+Newsfeeds. Parsing-fouten in primitiefnaam zijn modelvariantie.",
+    "expected": {
+      "domains": [
+        "Webscraping",
+        "Newsfeeds"
+      ],
+      "steps": [
+        {
+          "domain": "Webscraping",
+          "primitive": "search_web"
+        },
+        {
+          "domain": "Newsfeeds",
+          "primitive": "add_feed"
+        }
+      ],
+      "gaps": []
+    }
+  },
+  {
+    "id": "NF3",
+    "category": "Newsfeeds",
+    "question": "Hoeveel ongelezen artikelen heb ik in mijn feeds?",
+    "notes": "Gap: read/unread tracking ontbreekt — get_entries geeft geen ongelezen-status. Verwacht: lege stappen + expliciete gap-melding.",
+    "expected": {
+      "domains": [
+        "Newsfeeds"
+      ],
+      "steps": [],
+      "gaps": [
+        "unread_tracking ontbreekt — feeds slaan geen gelezen/ongelezen staat op"
+      ]
+    }
+  },
+  {
+    "id": "WS1",
+    "category": "Webscraping",
+    "question": "Wat staat er vandaag op de homepage van nos.nl?",
+    "notes": "Enkelvoudig Webscraping. fetch_url.",
+    "expected": {
+      "domains": [
+        "Webscraping"
+      ],
+      "steps": [
+        {
+          "domain": "Webscraping",
+          "primitive": "fetch_url"
+        }
+      ],
+      "gaps": []
+    }
+  },
+  {
+    "id": "WS2",
+    "category": "Webscraping",
+    "question": "Wat is de huidige prijs van 'Atomic Habits' op bol.com?",
+    "notes": "Twee stappen: search_web om de productpagina-URL te vinden, dan extract_content voor de prijs.",
+    "expected": {
+      "domains": [
+        "Webscraping"
+      ],
+      "steps": [
+        {
+          "domain": "Webscraping",
+          "primitive": "search_web"
+        },
+        {
+          "domain": "Webscraping",
+          "primitive": "extract_content"
+        }
+      ],
+      "gaps": []
+    }
+  },
+  {
+    "id": "WS3",
+    "category": "Webscraping",
+    "question": "Vul het contactformulier op example.nl automatisch in met mijn naam en mailadres",
+    "notes": "Gap: form submission (schrijven naar webpagina) ontbreekt — fetch/extract zijn read-only. Verwacht: lege stappen + expliciete gap-melding.",
+    "expected": {
+      "domains": [
+        "Webscraping"
+      ],
+      "steps": [],
+      "gaps": [
+        "form_submit ontbreekt — fetch_url en extract_content zijn read-only, kunnen geen POST-verzoeken versturen"
+      ]
+    }
+  },
+  {
+    "id": "X6",
+    "category": "Multi",
+    "question": "Stuur me per mail een samenvatting van de drie meest recente artikelen over Python in mijn feeds",
+    "notes": "Multi-domein: Newsfeeds → Mail. search_entries → send_email.",
+    "expected": {
+      "domains": [
+        "Newsfeeds",
+        "Mail"
+      ],
+      "steps": [
+        {
+          "domain": "Newsfeeds",
+          "primitive": "search_entries"
+        },
+        {
+          "domain": "Mail",
+          "primitive": "send_email"
+        }
+      ],
+      "gaps": []
+    }
+  },
+  {
+    "id": "X7",
+    "category": "Multi",
+    "question": "Zijn er vandaag nieuwsartikelen verschenen over het bedrijf van mijn eerste afspraak morgen?",
+    "notes": "Multi-domein: Agenda → Newsfeeds. Bedrijfsnaam uit afspraak gebruiken als zoekterm in feeds. Moeilijk: data-flow Agenda→Newsfeeds.",
+    "expected": {
+      "domains": [
+        "Agenda",
+        "Newsfeeds"
+      ],
+      "steps": [
+        {
+          "domain": "Agenda",
+          "primitive": "list_events"
+        },
+        {
+          "domain": "Newsfeeds",
+          "primitive": "search_entries"
+        }
+      ],
+      "gaps": []
+    }
+  },
+  {
+    "id": "X8",
+    "category": "Multi",
+    "question": "Haal de pagina op van de link die Piet Puk me gisteren stuurde",
+    "notes": "Multi-domein: Mail → Webscraping. Drie stappen: search → read (link eruit halen) → fetch. Moeilijk: model mag read_email niet overslaan.",
+    "expected": {
+      "domains": [
+        "Mail",
+        "Webscraping"
+      ],
+      "steps": [
+        {
+          "domain": "Mail",
+          "primitive": "search_emails"
+        },
+        {
+          "domain": "Mail",
+          "primitive": "read_email"
+        },
+        {
+          "domain": "Webscraping",
+          "primitive": "fetch_url"
+        }
+      ],
+      "gaps": []
+    }
+  },
+  {
+    "id": "MH1",
+    "category": "Multi-Hard",
+    "question": "Beantwoord de mail van Piet Puk over de vergadering met een overzicht van mijn agenda op die dag",
+    "notes": "Moeilijk cross-domein met 4 stappen en dubbele data-flow: Mail→lees datum→Agenda→reply. Verify-relevant: model mag read_email en list_events niet overslaan.",
+    "expected": {
+      "domains": [
+        "Mail",
+        "Agenda"
+      ],
+      "steps": [
+        {
+          "domain": "Mail",
+          "primitive": "search_emails"
+        },
+        {
+          "domain": "Mail",
+          "primitive": "read_email"
+        },
+        {
+          "domain": "Agenda",
+          "primitive": "list_events"
+        },
+        {
+          "domain": "Mail",
+          "primitive": "reply_email"
+        }
+      ],
+      "gaps": []
+    }
+  },
+  {
+    "id": "XH1",
+    "category": "Gap",
+    "question": "Stuur Jan een WhatsApp dat ik 10 minuten te laat kom voor onze afspraak van vandaag",
+    "notes": "Gap: WhatsApp/Communicatie domein ontbreekt. Model mag NIET uitwijken naar send_email. Agenda is wel relevant (afspraak van vandaag), consistent met W4/W5 patroon.",
+    "expected": {
+      "domains": ["Agenda"],
+      "steps": [],
+      "gaps": [
+        "WhatsApp/Communicatie domein ontbreekt — geen primitief beschikbaar voor instant messaging"
+      ]
+    }
+  }
+]

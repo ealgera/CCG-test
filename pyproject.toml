@@ -1,0 +1,20 @@
+[project]
+name = "ccg-test"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic-ai>=1.77.0",
+    "python-dotenv>=1.2.2",
+]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.15.9",
+]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]   # pycodestyle errors, pyflakes, import-sort
+ignore = ["E701"]           # compacte if-return stijl (bijv. sym() in scorer.py) is toegestaan
