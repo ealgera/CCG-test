@@ -337,5 +337,32 @@
         ]
       }
     ]
+  },
+  "Taken": {
+    "name": "Taken",
+    "description": "Taakbeheer via Google Tasks: opvragen, aanmaken, afronden en bijwerken van taken en actiepunten.",
+    "context_vars": [],
+    "primitives": [
+      {
+        "name": "list_tasks",
+        "description": "Haal de lijst van openstaande taken op uit de takenlijst.",
+        "parameters": ["tasklist_id"]
+      },
+      {
+        "name": "create_task",
+        "description": "Maak een nieuwe taak aan met een titel en optionele notitie of deadline.",
+        "parameters": ["title", "notes", "due", "tasklist_id"]
+      },
+      {
+        "name": "complete_task",
+        "description": "Markeer een bestaande taak als afgerond.",
+        "parameters": ["task_id", "tasklist_id"]
+      },
+      {
+        "name": "update_task",
+        "description": "Pas de titel, notitie of deadline van een bestaande taak aan.",
+        "parameters": ["task_id", "title", "notes", "due", "tasklist_id"]
+      }
+    ]
   }
 }

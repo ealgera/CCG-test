@@ -909,5 +909,71 @@
         "WhatsApp/Communicatie domein ontbreekt — geen primitief beschikbaar voor instant messaging"
       ]
     }
+  },
+  {
+    "id": "T1",
+    "category": "Taken",
+    "question": "Wat staat er op mijn takenlijst?",
+    "notes": "Enkelvoudig, list_tasks zonder filters",
+    "expected": {
+      "domains": ["Taken"],
+      "steps": [
+        {"domain": "Taken", "primitive": "list_tasks"}
+      ],
+      "gaps": []
+    }
+  },
+  {
+    "id": "T2",
+    "category": "Taken",
+    "question": "Maak een taak aan: boodschappen doen",
+    "notes": "Enkelvoudig, create_task met alleen titel",
+    "expected": {
+      "domains": ["Taken"],
+      "steps": [
+        {"domain": "Taken", "primitive": "create_task"}
+      ],
+      "gaps": []
+    }
+  },
+  {
+    "id": "T3",
+    "category": "Taken",
+    "question": "Markeer de taak 'boodschappen doen' als klaar",
+    "notes": "Twee stappen: zoek de taak op, dan complete_task. Model kan ook direct complete_task kiezen.",
+    "expected": {
+      "domains": ["Taken"],
+      "steps": [
+        {"domain": "Taken", "primitive": "complete_task"}
+      ],
+      "gaps": []
+    }
+  },
+  {
+    "id": "T4",
+    "category": "Taken",
+    "question": "Verander de deadline van mijn tandarts-taak naar volgende week",
+    "notes": "Twee stappen: list_tasks om de taak te vinden, dan update_task met nieuwe deadline",
+    "expected": {
+      "domains": ["Taken"],
+      "steps": [
+        {"domain": "Taken", "primitive": "list_tasks"},
+        {"domain": "Taken", "primitive": "update_task"}
+      ],
+      "gaps": []
+    }
+  },
+  {
+    "id": "T5",
+    "category": "Taken",
+    "question": "Voeg een taak toe voor morgen: belastingaangifte indienen",
+    "notes": "create_task met deadline (morgen). Model moet due-datum afleiden uit context.",
+    "expected": {
+      "domains": ["Taken"],
+      "steps": [
+        {"domain": "Taken", "primitive": "create_task"}
+      ],
+      "gaps": []
+    }
   }
 ]
