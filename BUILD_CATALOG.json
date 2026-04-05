@@ -1,0 +1,51 @@
+{
+  "get_sun_times": {
+    "target_domain": "Weer",
+    "build_type": "extend_server",
+    "suggested_primitive": "get_sun_times",
+    "api_hint": "sunrise-sunset.org API of Open-Meteo astronomy endpoint (gratis, geen key vereist)",
+    "keywords": ["zon", "zonsondergang", "zonsopgang", "sun_times", "sunset", "sunrise", "astronomisch"]
+  },
+  "get_historical_weather": {
+    "target_domain": "Weer",
+    "build_type": "extend_server",
+    "suggested_primitive": "get_historical_weather",
+    "api_hint": "Open-Meteo historical weather API — archive endpoint, gratis, geen key vereist",
+    "keywords": ["historisch", "gisteren", "vorige week", "historical_weather", "historisch weer", "verleden"]
+  },
+  "unread_tracking": {
+    "target_domain": "Newsfeeds",
+    "build_type": "extend_server",
+    "suggested_primitive": "mark_entry_read",
+    "api_hint": "Lokale read-state store (SQLite) per feed-entry GUID — RSS/Atom biedt geen read-status natively",
+    "keywords": ["ongelezen", "unread", "unread_tracking", "gelezen", "read_state", "leestatus"]
+  },
+  "form_submit": {
+    "target_domain": "Webscraping",
+    "build_type": "extend_server",
+    "suggested_primitive": "submit_form",
+    "api_hint": "Playwright (headless browser) of requests met POST-support — huidige fetch_url is read-only",
+    "keywords": ["formulier", "form", "invullen", "submit", "form_submit", "POST", "contactformulier", "schrijven naar"]
+  },
+  "whatsapp": {
+    "target_domain": "Communicatie",
+    "build_type": "new_server",
+    "suggested_primitive": "send_whatsapp",
+    "api_hint": "WhatsApp Business API (Meta) of whatsapp-web.js (vereist gekoppeld telefoon-account)",
+    "keywords": ["whatsapp", "WhatsApp", "instant messaging", "communicatie", "berichtendienst"]
+  },
+  "bulk_mark_read": {
+    "target_domain": "Mail",
+    "build_type": "extend_server",
+    "suggested_primitive": "bulk_mark_read",
+    "api_hint": "Gmail API batchModify endpoint — meerdere message IDs in één aanroep markeren",
+    "keywords": ["bulk_mark_read", "allemaal als gelezen", "meerdere mails", "bulk markeren"]
+  },
+  "bulk_delete_filtered": {
+    "target_domain": "Mail",
+    "build_type": "extend_server",
+    "suggested_primitive": "bulk_delete_filtered",
+    "api_hint": "Gmail API batchDelete of filter + trash-iteratie met cursor-paginering",
+    "keywords": ["bulk_delete", "selectielogica", "behalve laatste", "gefilterde lijst", "verwijder rest"]
+  }
+}

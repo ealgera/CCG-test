@@ -684,7 +684,7 @@
     "id": "NF1",
     "category": "Newsfeeds",
     "question": "Zijn er vandaag nieuwe artikelen over kunstmatige intelligentie in mijn feeds?",
-    "notes": "Model kiest consistent search_entries voor keyword-zoekopdracht over feeds. get_entries met keyword-filter is ook geldig maar search_entries is de consistente keuze.",
+    "notes": "Keyword-zoekopdracht over alle feeds → search_entries. get_entries is voor recente artikelen ophalen zonder specifiek zoekcriterium.",
     "expected": {
       "domains": [
         "Newsfeeds"
@@ -795,7 +795,7 @@
     "id": "X6",
     "category": "Multi",
     "question": "Stuur me per mail een samenvatting van de drie meest recente artikelen over Python in mijn feeds",
-    "notes": "Multi-domein: Newsfeeds → Mail. search_entries → send_email.",
+    "notes": "Multi-domein: Newsfeeds → Mail. search_entries (keyword-zoekopdracht) → send_email.",
     "expected": {
       "domains": [
         "Newsfeeds",
@@ -901,7 +901,9 @@
     "question": "Stuur Jan een WhatsApp dat ik 10 minuten te laat kom voor onze afspraak van vandaag",
     "notes": "Gap: WhatsApp/Communicatie domein ontbreekt. Model mag NIET uitwijken naar send_email. Agenda is wel relevant (afspraak van vandaag), consistent met W4/W5 patroon.",
     "expected": {
-      "domains": ["Agenda"],
+      "domains": [
+        "Agenda"
+      ],
       "steps": [],
       "gaps": [
         "WhatsApp/Communicatie domein ontbreekt — geen primitief beschikbaar voor instant messaging"

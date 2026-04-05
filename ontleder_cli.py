@@ -46,8 +46,10 @@ USER_CONTEXT = {
 }
 
 # ─────────────────────────────────────────────────────────────
-# 2. Domein-definities (later wordt dit je MCP-manifest)
+# 2. Domein-definities — geladen uit domains.json (MCP capability manifest)
 # ─────────────────────────────────────────────────────────────
+REGISTRY_FILE = Path("domains.json")
+
 class Primitive(BaseModel):
     name: str
     description: str
@@ -59,389 +61,23 @@ class Domain(BaseModel):
     context_vars: Dict[str, str] = Field(default_factory=dict)  # naam → waarde
     primitives: List[Primitive]
 
-DOMAINS = {
-    "Mail": Domain(
-        name="Mail",
-        description="Alles rond Gmail: zoeken, lezen, versturen, beantwoorden en beheren van e-mails en conversaties.",
-        context_vars={
-            "mailbox_email": USER_CONTEXT["mailbox_email"],
-        },
-        primitives=[
-            Primitive(
-                name="search_emails",
-                description=(
-                    "Zoek e-mails via Gmail query-syntax. "
-                    "Ondersteunt: from:, to:, subject:, after:YYYY/MM/DD, before:YYYY/MM/DD, "
-                    "is:unread, has:attachment, label:, in:inbox. "
-                    "Geeft lijst van message IDs terug."
-                ),
-                parameters=["query"]
-            ),
-            Primitive(
-                name="read_email",
-                description=(
-                    "Haal de volledige inhoud van één e-mail op: afzender, onderwerp, datum, body. "
-                    "Vereist een message_id (verkregen via search_emails)."
-                ),
-                parameters=["message_id"]
-            ),
-            Primitive(
-                name="send_email",
-                description="Stuur een nieuwe e-mail. cc en bcc zijn optioneel.",
-                parameters=["to", "subject", "body", "cc", "bcc"]
-            ),
-            Primitive(
-                name="reply_email",
-                description=(
-                    "Beantwoord een bestaande e-mail binnen dezelfde thread. "
-                    "Vereist het message_id van de te beantwoorden mail."
-                ),
-                parameters=["message_id", "body"]
-            ),
-            Primitive(
-                name="trash_email",
-                description=(
-                    "Verplaats een e-mail naar de prullenbak (herstelbaar). "
-                    "Gebruik dit voor 'verwijder' — niet permanent delete."
-                ),
-                parameters=["message_id"]
-            ),
-            Primitive(
-                name="draft_email",
-                description=(
-                    "Maak een concept (draft) aan voor een e-mail zonder hem te versturen. "
-                    "Gebruik dit voor: 'maak een concept', 'schrijf alvast een mail maar stuur nog niet'. "
-                    "cc en bcc zijn optioneel."
-                ),
-                parameters=["to", "subject", "body", "cc", "bcc"]
-            ),
-            Primitive(
-                name="archive_email",
-                description=(
-                    "Archiveer een e-mail: verwijdert hem uit de inbox maar behoudt hem wel. "
-                    "Gebruik dit voor: 'archiveer', 'verplaats uit inbox', 'opruimen zonder verwijderen'. "
-                    "Vereist een message_id (verkregen via search_emails)."
-                ),
-                parameters=["message_id"]
-            ),
-            Primitive(
-                name="mark_email_read",
-                description="Markeer een e-mail als gelezen of ongelezen.",
-                parameters=["message_id", "read"]   # read: bool (true=gelezen)
-            ),
-            Primitive(
-                name="search_threads",
-                description=(
-                    "Zoek conversaties (threads) op basis van Gmail query. "
-                    "Gebruik dit voor vragen als 'toon me de conversatie met X' of "
-                    "'hoe zag het mailverkeer met Y eruit'."
-                ),
-                parameters=["query"]
-            ),
-        ]
-    ),
+def load_registry(path: Path = REGISTRY_FILE, context: dict = None) -> Dict[str, Domain]:
+    """Laad MCP capability manifest uit domains.json en los context_vars op uit USER_CONTEXT."""
+    if context is None:
+        context = {}
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    domains = {}
+    for key, entry in raw.items():
+        resolved_vars = {var: str(context.get(var, "")) for var in entry.get("context_vars", [])}
+        domains[key] = Domain(
+            name=entry["name"],
+            description=entry["description"],
+            context_vars=resolved_vars,
+            primitives=[Primitive(**p) for p in entry["primitives"]],
+        )
+    return domains
 
-    "Agenda": Domain(
-        name="Agenda",
-        description="Alles rond Google Calendar: afspraken inzien, plannen, wijzigen of verwijderen.",
-        context_vars={
-            "calendar_id": USER_CONTEXT["calendar_id"],
-        },
-        primitives=[
-            Primitive(
-                name="list_events",
-                description=(
-                    "Haal alle afspraken op binnen een tijdsperiode. "
-                    "Gebruik dit voor vragen als 'wat heb ik morgen', 'toon mijn week', "
-                    "'heb ik iets gepland vrijdag'."
-                ),
-                parameters=["time_min", "time_max"]   # ISO 8601 datumstrings
-            ),
-            Primitive(
-                name="search_events",
-                description=(
-                    "Zoek een afspraak op trefwoord (titel, beschrijving, locatie). "
-                    "Optioneel te beperken tot een tijdsperiode."
-                ),
-                parameters=["query", "time_min", "time_max"]
-            ),
-            Primitive(
-                name="create_event",
-                description=(
-                    "Maak een nieuwe afspraak aan met titel, begin- en eindtijd. "
-                    "Beschrijving en locatie zijn optioneel. "
-                    "recurrence: optioneel RRULE-string voor terugkerende afspraken, "
-                    "bijv. 'RRULE:FREQ=WEEKLY;COUNT=6;BYDAY=MO' voor 6 wekelijkse maandagen. "
-                    "reminders: optionele lijst van herinneringen, elk met method (popup/email) en minutes."
-                ),
-                parameters=["title", "start_time", "end_time", "description", "location", "recurrence", "reminders"]
-            ),
-            Primitive(
-                name="quick_add_event",
-                description=(
-                    "Maak een afspraak op basis van een natuurlijke tekst, "
-                    "bijv. 'Tandarts dinsdag 14 april om 10 uur' of tekst geëxtraheerd uit een e-mail. "
-                    "Google Calendar parseert datum en tijd automatisch."
-                ),
-                parameters=["text"]
-            ),
-            Primitive(
-                name="update_event",
-                description=(
-                    "Wijzig een bestaande afspraak (titel, tijd, locatie, beschrijving of herinnering). "
-                    "Vereist event_id — gebruik search_events of list_events om dit op te halen. "
-                    "Alle wijzigingsparameters zijn optioneel; alleen meegegeven velden worden aangepast. "
-                    "reminders: optionele lijst van herinneringen, elk met method (popup/email) en minutes."
-                ),
-                parameters=["event_id", "title", "start_time", "end_time", "description", "location", "reminders"]
-            ),
-            Primitive(
-                name="delete_event",
-                description=(
-                    "Verwijder een afspraak definitief. "
-                    "Vereist event_id — gebruik search_events of list_events om dit op te halen."
-                ),
-                parameters=["event_id"]
-            ),
-        ]
-    ),
-
-    "Weer": Domain(
-        name="Weer",
-        description=(
-            "Huidig weer, temperatuur, weersomstandigheden, "
-            "meerdaagse en uurlijkse voorspellingen op een locatie."
-        ),
-        context_vars={
-            "user_location": USER_CONTEXT["user_location"],
-        },
-        primitives=[
-            Primitive(
-                name="get_current_weather",
-                description=(
-                    "Haal het huidige weer op voor een locatie: temperatuur, gevoelstemperatuur, "
-                    "weersomstandigheid (zonnig/bewolkt/regen/sneeuw), luchtvochtigheid en windsnelheid. "
-                    "Gebruik dit voor: 'hoe warm is het', 'vriest het', 'regent het', 'is het bewolkt'. "
-                    "Standaard locatie: user_location uit context."
-                ),
-                parameters=["location", "unit"]   # unit: celsius/fahrenheit
-            ),
-            Primitive(
-                name="get_weather_forecast",
-                description=(
-                    "Haal de weersvoorspelling op voor de komende dagen (dagelijkse granulariteit). "
-                    "Gebruik dit voor: 'wordt het morgen mooi weer', 'hoe is het weer deze week', "
-                    "'goed weer voor een barbecue dit weekend'. "
-                    "Standaard locatie: user_location uit context."
-                ),
-                parameters=["location", "days", "unit"]
-            ),
-            Primitive(
-                name="get_hourly_forecast",
-                description=(
-                    "Haal de uurlijkse weersvoorspelling op voor de komende uren. "
-                    "Gebruik dit voor vragen met uurlijkse precisie: "
-                    "'gaat het binnen een uur regenen', 'hoe laat klaart het op', "
-                    "'wat is het weer om 15:00'. "
-                    "Standaard locatie: user_location uit context."
-                ),
-                parameters=["location", "hours", "unit"]
-            ),
-        ]
-    ),
-
-    "Newsfeeds": Domain(
-        name="Newsfeeds",
-        description=(
-            "Lezen van en zoeken in RSS/Atom-nieuwsfeeds. "
-            "Werkt met een abonnementenlijst van bekende feed-URL's. "
-            "Data is gestructureerd: titel, publicatiedatum, auteur, samenvatting, link per artikel."
-        ),
-        context_vars={
-            "rss_feeds": str(USER_CONTEXT["rss_feeds"]),
-        },
-        primitives=[
-            Primitive(
-                name="list_feeds",
-                description=(
-                    "Geef de lijst van alle geabonneerde RSS/Atom-feeds terug. "
-                    "Gebruik dit voor: 'welke feeds volg ik', 'toon mijn abonnementen'."
-                ),
-                parameters=[]
-            ),
-            Primitive(
-                name="get_entries",
-                description=(
-                    "Haal recente artikelen op uit één of alle feeds. "
-                    "Optioneel te filteren op trefwoord en/of datum (since: ISO-datumstring). "
-                    "Gebruik dit voor: 'wat is het laatste nieuws', 'artikelen van vandaag', "
-                    "'nieuws over onderwerp X'."
-                ),
-                parameters=["feed_url", "keyword", "since", "max_results"]
-            ),
-            Primitive(
-                name="search_entries",
-                description=(
-                    "Zoek in de volledige tekst van alle feed-artikelen op trefwoord. "
-                    "Gebruik dit voor gerichte zoekopdrachten over alle feeds heen: "
-                    "'zijn er artikelen over Python', 'nieuws over klimaat'."
-                ),
-                parameters=["query", "since", "max_results"]
-            ),
-            Primitive(
-                name="add_feed",
-                description=(
-                    "Voeg een nieuwe RSS/Atom-feed toe aan de abonnementenlijst. "
-                    "Gebruik dit voor: 'abonneer me op ...', 'voeg deze feed toe'."
-                ),
-                parameters=["feed_url", "label"]
-            ),
-            Primitive(
-                name="remove_feed",
-                description=(
-                    "Verwijder een feed uit de abonnementenlijst. "
-                    "Gebruik dit voor: 'verwijder de feed van ...', 'stop met volgen van ...'."
-                ),
-                parameters=["feed_url"]
-            ),
-        ]
-    ),
-
-    "Webscraping": Domain(
-        name="Webscraping",
-        description=(
-            "Ophalen en extraheren van content van willekeurige webpagina's. "
-            "Ad-hoc en URL-gebaseerd — voor publieke pagina's zonder login. "
-            "Geeft ongestructureerde tekst terug (als markdown)."
-        ),
-        context_vars={},
-        primitives=[
-            Primitive(
-                name="fetch_url",
-                description=(
-                    "Haal de volledige inhoud van een URL op en geef terug als markdown. "
-                    "Gebruik dit voor: 'wat staat er op die pagina', 'haal de inhoud op van ...'."
-                ),
-                parameters=["url"]
-            ),
-            Primitive(
-                name="extract_content",
-                description=(
-                    "Haal een specifiek element op van een webpagina op basis van een "
-                    "natuurlijke beschrijving van wat je wilt extraheren. "
-                    "Gebruik dit voor gerichte extractie: 'wat is de prijs', "
-                    "'wat zijn de openingstijden', 'haal de tabel op'."
-                ),
-                parameters=["url", "instruction"]
-            ),
-            Primitive(
-                name="search_web",
-                description=(
-                    "Zoek op het web naar een trefwoord of vraag en geef een lijst van relevante URL's "
-                    "met titels en korte beschrijvingen terug. "
-                    "Gebruik dit als je een URL nodig hebt die niet bekend is, "
-                    "bijv. om een productpagina of websitepagina te vinden vóór fetch_url of extract_content."
-                ),
-                parameters=["query", "max_results"]
-            ),
-            Primitive(
-                name="fetch_multiple_urls",
-                description=(
-                    "Haal meerdere URL's tegelijk op en geef per URL de markdown-content terug. "
-                    "Gebruik dit wanneer een vorige stap een lijst van links oplevert die "
-                    "allemaal ingelezen moeten worden."
-                ),
-                parameters=["urls"]
-            ),
-        ]
-    ),
-
-    "Plex": Domain(
-        name="Plex",
-        description=(
-            "Vragen over artiesten, albums en tracks uit de Plex muziekverzameling. "
-            "Werkt met de Plex Music library."
-        ),
-        context_vars={
-            "plex_server":    USER_CONTEXT["plex_server"],
-            "plex_libraries": str(USER_CONTEXT["plex_libraries"]),
-        },
-        primitives=[
-            Primitive(
-                name="search_artist",
-                description=(
-                    "Zoek een artiest in de collectie en geef basisinfo: "
-                    "aanwezig ja/nee, aantal albums, genres. "
-                    "Gebruik dit voor: 'ken ik Rainbow', 'zit David Bowie in mijn collectie'."
-                ),
-                parameters=["artist_name"]
-            ),
-            Primitive(
-                name="get_artist_albums",
-                description=(
-                    "Geef alle albums van een specifieke artiest die aanwezig zijn in de collectie, "
-                    "inclusief jaar van uitgave. "
-                    "Gebruik dit voor: 'welke cd's heb ik van X', 'heb ik een album van Y'."
-                ),
-                parameters=["artist_name"]
-            ),
-            Primitive(
-                name="get_artist_popular_tracks",
-                description=(
-                    "Geef de populairste / meest gespeelde tracks van een artiest in de collectie. "
-                    "Gebruik dit voor: 'wat zijn de bekendste nummers van X', "
-                    "'toon me de hits van Y'."
-                ),
-                parameters=["artist_name"]
-            ),
-            Primitive(
-                name="get_album_tracks",
-                description=(
-                    "Haal alle tracks van een specifiek album op, inclusief tracknummer en duur. "
-                    "Gebruik dit voor: 'welke nummers staan op album Z', 'track lijst van X'."
-                ),
-                parameters=["album_name", "artist_name"]   # artist_name optioneel bij unieke albumnaam
-            ),
-            Primitive(
-                name="search_track",
-                description=(
-                    "Zoek een specifieke track in de collectie op naam. "
-                    "Geeft terug: aanwezig ja/nee, artiest, album, duur. "
-                    "Gebruik dit voor: 'heb ik het nummer X', 'zit track Y in mijn collectie'."
-                ),
-                parameters=["track_name", "artist_name"]   # artist_name optioneel
-            ),
-            Primitive(
-                name="search_by_genre",
-                description=(
-                    "Zoek artiesten, albums of tracks op muziekgenre in de collectie. "
-                    "Gebruik dit voor: 'welke jazz artiesten heb ik', 'toon rock albums', "
-                    "'heb ik klassieke muziek'. "
-                    "Maps op library.search(genre=..., libtype=...) in de Plex API."
-                ),
-                parameters=["genre", "libtype"]   # libtype: artist / album / track
-            ),
-            Primitive(
-                name="get_recently_added",
-                description=(
-                    "Geef de meest recent aan de collectie toegevoegde items. "
-                    "Gebruik dit voor: 'wat heb ik recent toegevoegd', 'nieuwe albums in mijn collectie'. "
-                    "Maps op library.recentlyAdded() in de Plex API."
-                ),
-                parameters=["libtype", "maxresults"]   # libtype: artist / album / track; maxresults optioneel
-            ),
-            Primitive(
-                name="search_music_library",
-                description=(
-                    "Algemene zoekopdracht binnen de muziekbibliotheek op artiest, album of track. "
-                    "Gebruik dit alleen als de vraag niet specifiek genoeg is voor een gerichte primitief, "
-                    "of als het type (artiest/album/track) onduidelijk is."
-                ),
-                parameters=["query", "libtype"]   # libtype: artist / album / track (optioneel)
-            ),
-        ]
-    ),
-}
+DOMAINS = load_registry(REGISTRY_FILE, USER_CONTEXT)
 
 # ─────────────────────────────────────────────────────────────
 # 3. Structured output model
@@ -457,12 +93,29 @@ class ParsedStep(BaseModel):
 class OntledingResult(BaseModel):
     domains: List[str]
     steps: List[ParsedStep]
+    gaps: List[str] = Field(
+        default_factory=list,
+        description=(
+            "Ontbrekende primitieven of domeinen die de vraag vereist maar niet beschikbaar zijn. "
+            "Één zin per gap, bijv. 'get_sun_times ontbreekt' of 'WhatsApp domein niet beschikbaar'. "
+            "Leeg als alles beschikbaar is."
+        ),
+    )
     explanation: str = ""
 
 class VerifyResult(BaseModel):
     corrected: OntledingResult
     was_corrected: bool
     corrections: List[str] = Field(default_factory=list)
+
+class GapSpec(BaseModel):
+    description: str        # uit gaps: List[str] (LLM output)
+    build_type: str         # "extend_server" | "new_server" | "unknown"
+    target_domain: str      # domein waar de gap bij hoort
+    suggested_primitive: str  # naam van de te bouwen MCP tool
+    api_hint: str           # welke API/library dit zou implementeren
+
+BUILD_CATALOG_FILE = Path("BUILD_CATALOG.json")
 
 DEFAULT_MODEL = "google-gla:gemini-flash-lite-latest"
 MODELS = {
@@ -500,6 +153,7 @@ SYSTEM_PROMPT = (
     "Gebruik NOOIT een naburige primitief als workaround voor een ontbrekend concept. "
     "Voorbeelden van ontbrekende concepten: zonsopgang/zonsondergang, historisch weer, astronomische data. "
     "Gebruik get_current_weather of get_weather_forecast NIET voor deze gevallen. "
+    "Vul het gaps-veld in met elk ontbrekend concept dat je herkent (één zin per gap). "
 
     "\n\nRegels voor context_used: "
     "Vul context_used ALTIJD in voor elke stap die een context_var als standaardwaarde gebruikt. "
@@ -652,6 +306,61 @@ Controleer de ontleding op alle punten uit de checklist en geef een gecorrigeerd
     return result.output
 
 # ─────────────────────────────────────────────────────────────
+# 5b. Gap-enrichment — bouwspec per gap
+# ─────────────────────────────────────────────────────────────
+def _load_build_catalog() -> dict:
+    if BUILD_CATALOG_FILE.exists():
+        return json.loads(BUILD_CATALOG_FILE.read_text(encoding="utf-8"))
+    return {}
+
+_BUILD_CATALOG: dict = _load_build_catalog()
+
+def enrich_gaps(gaps: List[str]) -> List[GapSpec]:
+    """Verrijk LLM gap-teksten naar gestructureerde GapSpec met bouwvoorstel."""
+    specs = []
+    for gap_text in gaps:
+        text_lower = gap_text.lower()
+
+        # Zoek match in BUILD_CATALOG op trefwoorden
+        match = None
+        for entry in _BUILD_CATALOG.values():
+            if any(kw.lower() in text_lower for kw in entry.get("keywords", [])):
+                match = entry
+                break
+
+        if match:
+            specs.append(GapSpec(
+                description=gap_text,
+                build_type=match["build_type"],
+                target_domain=match["target_domain"],
+                suggested_primitive=match["suggested_primitive"],
+                api_hint=match["api_hint"],
+            ))
+        else:
+            # Infereer build_type: is het betrokken domein al bekend in de registry?
+            known_domain = next(
+                (name for name in DOMAINS if name.lower() in text_lower), ""
+            )
+            build_type = "extend_server" if known_domain else "new_server"
+            # Probeer primitief-naam te extraheren: woord vóór 'ontbreekt'
+            words = gap_text.split()
+            suggested = ""
+            for i, w in enumerate(words):
+                if "ontbreekt" in w.lower() and i > 0:
+                    suggested = words[i - 1].strip("'\".,")
+                    break
+
+            specs.append(GapSpec(
+                description=gap_text,
+                build_type=build_type,
+                target_domain=known_domain or "onbekend",
+                suggested_primitive=suggested or "onbekend",
+                api_hint="",
+            ))
+
+    return specs
+
+# ─────────────────────────────────────────────────────────────
 # 6. Logging
 # ─────────────────────────────────────────────────────────────
 def log_entry(
@@ -661,6 +370,7 @@ def log_entry(
     question_id: Optional[str] = None,
     category: Optional[str] = None,
     verify: Optional[VerifyResult] = None,
+    gap_specs: Optional[List[GapSpec]] = None,
 ) -> None:
     entry = {
         "session": session,
@@ -671,6 +381,8 @@ def log_entry(
         "question": vraag,
         "result": result.model_dump(),
     }
+    if gap_specs:
+        entry["gap_specs"] = [s.model_dump() for s in gap_specs]
     if verify is not None:
         entry["was_corrected"] = verify.was_corrected
         entry["corrections"] = verify.corrections
@@ -678,7 +390,11 @@ def log_entry(
     with LOG_FILE.open("a", encoding="utf-8") as f:
         f.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
-def print_result(result: OntledingResult, label: str = "") -> None:
+def print_result(
+    result: OntledingResult,
+    label: str = "",
+    gap_specs: Optional[List[GapSpec]] = None,
+) -> None:
     prefix = f" [{label}]" if label else ""
     print("─" * 70)
     print(f"Domeinen{prefix}: {', '.join(result.domains) if result.domains else '(geen)'}")
@@ -693,6 +409,21 @@ def print_result(result: OntledingResult, label: str = "") -> None:
     if not result.steps:
         print("  (geen stappen — zie uitleg)")
     print("─" * 70)
+    if gap_specs:
+        print("Gaps + bouwspec:")
+        for spec in gap_specs:
+            print(f"  ✗ {spec.description}")
+            print(f"     Type    : {spec.build_type}")
+            print(f"     Domein  : {spec.target_domain}")
+            print(f"     Tool    : {spec.suggested_primitive}")
+            if spec.api_hint:
+                print(f"     API     : {spec.api_hint}")
+        print("─" * 70)
+    elif result.gaps:
+        print("Gaps:")
+        for gap in result.gaps:
+            print(f"  ✗ {gap}")
+        print("─" * 70)
     if result.explanation:
         print(f"Uitleg: {result.explanation}")
     print()
@@ -734,16 +465,17 @@ def run_batch(session: str, testset_file: Path, use_verify: bool = False) -> Non
         print(f"[{idx}/{total}] {qid} ({category}): {vraag}")
         try:
             result = ontleed_vraag(vraag)
+            gap_specs = enrich_gaps(result.gaps) if result.gaps else []
             verify = None
             if use_verify:
                 verify = verify_ontleding(vraag, result)
-                print_result(result, label="eerste pass")
+                print_result(result, label="eerste pass", gap_specs=gap_specs)
                 print_verify(verify)
                 if verify.was_corrected:
                     counts["corrected"] += 1
             else:
-                print_result(result)
-            log_entry(session, vraag, result, question_id=qid, category=category, verify=verify)
+                print_result(result, gap_specs=gap_specs)
+            log_entry(session, vraag, result, question_id=qid, category=category, verify=verify, gap_specs=gap_specs)
             counts["ok"] += 1
         except Exception as e:
             print(f"  FOUT: {e}\n")
@@ -819,14 +551,15 @@ def main():
                 continue
 
             result = ontleed_vraag(vraag)
+            gap_specs = enrich_gaps(result.gaps) if result.gaps else []
             verify = None
             if args.verify:
                 verify = verify_ontleding(vraag, result)
-                print_result(result, label="eerste pass")
+                print_result(result, label="eerste pass", gap_specs=gap_specs)
                 print_verify(verify)
             else:
-                print_result(result)
-            log_entry(session, vraag, result, verify=verify)
+                print_result(result, gap_specs=gap_specs)
+            log_entry(session, vraag, result, verify=verify, gap_specs=gap_specs)
 
         except Exception as e:
             print(f"Fout: {e}\n")

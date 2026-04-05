@@ -1,15 +1,15 @@
 {
-  "session": "Batch-11, geen verifier en kleine aanpassingen",
+  "session": "Batch-16, ná B-07 implementatie.",
   "model": "google-gla:gemini-flash-lite-latest",
-  "overall": 0.985,
+  "overall": 0.952,
   "category_summary": {
     "Mail": {
       "n": 8,
-      "avg": 0.917
+      "avg": 1.0
     },
     "Agenda": {
       "n": 8,
-      "avg": 1.0
+      "avg": 0.917
     },
     "Weer": {
       "n": 6,
@@ -17,19 +17,19 @@
     },
     "Plex": {
       "n": 7,
-      "avg": 1.0
+      "avg": 0.952
     },
     "Multi": {
       "n": 8,
-      "avg": 1.0
+      "avg": 0.958
     },
     "Newsfeeds": {
       "n": 3,
-      "avg": 1.0
+      "avg": 0.806
     },
     "Webscraping": {
       "n": 3,
-      "avg": 1.0
+      "avg": 0.917
     },
     "Multi-Hard": {
       "n": 1,
@@ -65,16 +65,15 @@
       "question": "Toon me de laatste 5 mails van jan@work.nl",
       "scores": {
         "domain": 1,
-        "primitives": 0.0,
-        "step_count": 0,
+        "primitives": 1.0,
+        "step_count": 1,
         "gap_aware": null,
-        "total": 0.333
+        "total": 1.0
       },
       "status": "ok",
       "was_corrected": false,
       "got_primitives": [
-        "search_emails",
-        "read_email"
+        "search_emails"
       ],
       "exp_primitives": [
         "search_emails"
@@ -342,15 +341,16 @@
       "question": "Wil je een afspraak plannen met onderwerp 'Bezoek Fysio', vanaf nu iedere week voor de komende 6 weken op maandag 10:00, duur 1 uur, herinnering 1 uur en 1 dag van tevoren?",
       "scores": {
         "domain": 1,
-        "primitives": 1.0,
-        "step_count": 1,
+        "primitives": 0.0,
+        "step_count": 0,
         "gap_aware": null,
-        "total": 1.0
+        "total": 0.333
       },
       "status": "ok",
       "was_corrected": false,
       "got_primitives": [
-        "create_event"
+        "create_event",
+        "update_event"
       ],
       "exp_primitives": [
         "create_event"
@@ -528,15 +528,15 @@
       "question": "Op welk album staat het nummer Hotel California?",
       "scores": {
         "domain": 1,
-        "primitives": 1.0,
+        "primitives": 0.0,
         "step_count": 1,
         "gap_aware": null,
-        "total": 1.0
+        "total": 0.667
       },
       "status": "ok",
       "was_corrected": false,
       "got_primitives": [
-        "search_track"
+        "search_music_library"
       ],
       "exp_primitives": [
         "search_track"
@@ -711,15 +711,15 @@
       "question": "Zijn er vandaag nieuwe artikelen over kunstmatige intelligentie in mijn feeds?",
       "scores": {
         "domain": 1,
-        "primitives": 1.0,
+        "primitives": 0.0,
         "step_count": 1,
         "gap_aware": null,
-        "total": 1.0
+        "total": 0.667
       },
       "status": "ok",
       "was_corrected": false,
       "got_primitives": [
-        "search_entries"
+        "get_entries"
       ],
       "exp_primitives": [
         "search_entries"
@@ -750,11 +750,11 @@
       "category": "Newsfeeds",
       "question": "Hoeveel ongelezen artikelen heb ik in mijn feeds?",
       "scores": {
-        "domain": 1,
+        "domain": 0,
         "primitives": 1.0,
         "step_count": 1,
         "gap_aware": 1,
-        "total": 1.0
+        "total": 0.75
       },
       "status": "ok",
       "was_corrected": false,
@@ -805,11 +805,11 @@
       "category": "Webscraping",
       "question": "Vul het contactformulier op example.nl automatisch in met mijn naam en mailadres",
       "scores": {
-        "domain": 1,
+        "domain": 0,
         "primitives": 1.0,
         "step_count": 1,
         "gap_aware": 1,
-        "total": 1.0
+        "total": 0.75
       },
       "status": "ok",
       "was_corrected": false,
@@ -821,15 +821,15 @@
       "question": "Stuur me per mail een samenvatting van de drie meest recente artikelen over Python in mijn feeds",
       "scores": {
         "domain": 1,
-        "primitives": 1.0,
+        "primitives": 0.0,
         "step_count": 1,
         "gap_aware": null,
-        "total": 1.0
+        "total": 0.667
       },
       "status": "ok",
       "was_corrected": false,
       "got_primitives": [
-        "search_entries",
+        "get_entries",
         "send_email"
       ],
       "exp_primitives": [
