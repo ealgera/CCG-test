@@ -3,7 +3,7 @@
 **Project:** Ontleder CLI — vraag → domeinen + primitieven  
 **Doel:** PoC voor een revisie van MyClaw's labeling- en gap-detectie architectuur richting MCP-gebaseerde spokes.  
 **Strategisch doel:** De ontleder aantoonbaar maken als fundament voor MyClaw — zodat het MyClaw-team dit kan overnemen en integreren.  
-**Huidige staat:** 95% op 45 testvragen (Batch-16, 2026-04-05). Baseline opgeslagen in `baseline_results.json`.
+**Huidige staat:** 90% op 50 testvragen (Batch-17, 2026-04-06). Baseline opgeslagen in `baseline_results.json`.
 
 ---
 
@@ -103,21 +103,23 @@
 - [x] **Newsfeeds** — RSS/Atom via feedparser. Primitieven: `list_feeds`, `get_entries`, `search_entries`, `add_feed`, `remove_feed`
 - [x] **Webscraping** — URL-fetching en extractie. Primitieven: `fetch_url`, `extract_content`, `fetch_multiple_urls`, `search_web`
 
+### Toegevoegd deze sessie
+- [x] **Taken** — Google Tasks. Primitieven: `list_tasks`, `create_task`, `complete_task`, `update_task`. MCP-server gebouwd (standalone validatie), domein in `domains.json`, T1–T5 in testset.
+
 ### Nog toe te voegen (geprioriteerd)
 
 | Prioriteit | Domein | Use cases | Tooling |
 |---|---|---|---|
-| 1 | **Taken/Todo** | "maak taak aan", "wat staat er op mijn lijst", "markeer X als klaar" | Todoist, Google Tasks, Things |
-| 2 | **Notities** | "sla dit op", "zoek mijn notities over X", "maak een notitie" | Obsidian, Notion, Apple Notes |
-| 3 | **Contacten** | "wie is mijn tandarts", "geef me het nummer van X" | Google Contacts |
-| 4 | **Bestanden** | "stuur me document X", "zoek presentatie van vorige week" | Google Drive, Dropbox |
-| 5 | **Communicatie** | "stuur een Slack-bericht aan Y", "toon Teams-notificaties" | Slack, Teams, Telegram |
-| 6 | **Zoeken (web)** | "zoek op het web naar X" — algemene queries | Google Search API, Brave Search |
-| 7 | **Maps/Locatie** | "hoe ver is het naar X", "restaurants in de buurt" | Google Maps |
-| 8 | **Smart Home** | "doe de lichten uit", "stel thermostaat op 20°" | Home Assistant, Philips Hue |
+| 1 | **Notities** | "sla dit op", "zoek mijn notities over X", "maak een notitie" | Obsidian, Notion, Apple Notes |
+| 2 | **Contacten** | "wie is mijn tandarts", "geef me het nummer van X" | Google Contacts |
+| 3 | **Bestanden** | "stuur me document X", "zoek presentatie van vorige week" | Google Drive, Dropbox |
+| 4 | **Communicatie** | "stuur een Slack-bericht aan Y", "toon Teams-notificaties" | Slack, Teams, Telegram |
+| 5 | **Zoeken (web)** | "zoek op het web naar X" — algemene queries | Google Search API, Brave Search |
+| 6 | **Maps/Locatie** | "hoe ver is het naar X", "restaurants in de buurt" | Google Maps |
+| 7 | **Smart Home** | "doe de lichten uit", "stel thermostaat op 20°" | Home Assistant, Philips Hue |
 
 **Noten:**
-- Taken + Notities zijn de meest urgente aanvullingen: complementeren Agenda (afspraken vs. actiepunten) en Mail (opvolging).
+- Nieuwe domeinen toevoegen aan `domains.json` — B-08 DomainRegistry bepaalt of ze ook echt uitvoerbaar zijn.
 - Contacten zijn nodig voor verrijking van bestaande domeinen ("mail mijn tandarts" werkt nu niet).
 - Communicatie (Slack/WhatsApp) is een apart domein van Mail — andere auth, andere primitieven, andere PA-triggers.
 
@@ -155,9 +157,28 @@
 
 ---
 
+## B-08 — DomainRegistry + PA-uitvoering (Fase B)
+
+**Doel:** De ontleder koppelen aan echte uitvoering via een `DomainRegistry`. De ontleder blijft de redeneerlaag; de registry is het zenuwstelsel dat ontleding omzet in API-calls.
+
+**Achtergrond:** Na een architectuurdebat (2026-04-06) is de koers bijgesteld. MCP runtime per domein is te zwaar en maakt ons de bottleneck. `domains.json` blijft MCP-stijl manifest (spec), maar de PA communiceert via native Gemini function calling — niet via stdio/JSON-RPC. De `tasks_mcp_server.py` was validatie, geen patroon.
+
+**Drie niveaus van tooling-bouw:**
+1. Wij bouwen implementaties handmatig (nu)
+2. PA genereert implementaties via `BUILD_CATALOG.json` + `api_hint` (volgende)
+3. PA volledig autonoom vanuit gebruikersbeschrijving (einddoel)
+
+### Te doen
+
+- [ ] `domain_registry.py` bouwen — laadt `domains.json`, genereert Gemini function declarations per domein, `dispatch(domain, primitive, params)` methode
+- [ ] Google Tasks als eerste implementatie achter de registry — functies uit `tasks_mcp_server.py` hergebruiken
+- [ ] Ontleder-output koppelen aan registry — vraag → ontleding → dispatch → echte uitvoering
+- [ ] Verkennen: PA genereert implementaties vanuit `api_hint` in `BUILD_CATALOG.json`
+
+---
+
 ## Notities
 
-- Geen echte API-calls in deze fase — alles is simulatie van ontleding.
-- Primitieven moeten wel *uitvoerbaar* zijn als we live zouden gaan (parameters kloppen, auth is denkbaar).
-- Volgorde is bewust: primitieven → testset → baseline → verify → gap-detectie → MCP-architectuur.
+- `tasks_mcp_server.py` is gebouwd als standalone validatie — bewijst dat primitieven in `domains.json` echt uitvoerbaar zijn. Niet de runtime-aanpak voor de PA.
+- MCP als spec-patroon blijft het verhaal richting MyClaw. MCP als transport is een latere deploymentkeuze.
 - De ontleder is een PoC voor MyClaw-revisie. Code en aanpak zijn bedoeld om later aan het MyClaw-team aan te bieden.
