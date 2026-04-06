@@ -73,6 +73,30 @@ Een persoonlijke assistent (PA) bouwen die gebruikersvragen ontleedt naar domein
 
 ---
 
+## Openstaand idee: Skills als domein-implementatie
+
+Aan het einde van deze sessie is een nieuw architectuuridee opgedoken dat verder uitgewerkt verdient te worden in een volgende sessie.
+
+**Het idee:** Als AI Skills universeel worden ondersteund (provider-agnostisch), zou een Skill de gecodeerde implementatie achter een domein kunnen *vervangen*. In plaats van Python-functies per primitief, delegeert de DomainRegistry naar een domein-Skill.
+
+```
+Nu (gepland):    Ontleder → "Taken/list_tasks" → DomainRegistry → Python-functie → API
+Met Skills:      Ontleder → "Taken/list_tasks" → DomainRegistry → Tasks Skill → API
+```
+
+Een Skill op *domein-niveau* bevat: API-documentatie, auth-patronen, alle primitieven + hun gedrag. De PA delegeert het hele domein aan de Skill — geen handmatige implementatie per primitief.
+
+**Wat dit betekent voor domein-uitbreiding:**
+1. Primitieven definiëren in `domains.json` (blijft)
+2. Een Skill schrijven met domein-kennis + API-documentatie
+3. Skill registreren in de DomainRegistry
+
+**Kanttekening:** Voor simpele CRUD-operaties is gecodeerde tooling betrouwbaarder (deterministisch, sneller). Skills schitteren bij complexere workflows. De twee sluiten elkaar niet uit — een domein kan beginnen als Skill en later als de PA volwasssen wordt omgezet naar deterministische code, via hetzelfde registry-patroon.
+
+**Verband met "PA bouwt eigen domeinen":** Dit is mogelijk het antwoord op dat einddoel — niet via gegenereerde code, maar via een Skill die de PA zelf kan samenstellen vanuit `domains.json` + `BUILD_CATALOG.json`.
+
+---
+
 ## Context voor volgende sessie
 
 De koers is fundamenteel bijgesteld: niet meer "MCP server per domein bouwen", maar een `DomainRegistry` die `domains.json` leest en Gemini function declarations genereert. De ontleder (hersenen) en de registry (zenuwstelsel) moeten verbonden worden. Google Tasks is het eerste domein met een werkende implementatie (`tasks_mcp_server.py`) — die functies kunnen direct hergebruikt worden achter de registry.
