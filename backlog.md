@@ -168,12 +168,34 @@
 2. PA genereert implementaties via `BUILD_CATALOG.json` + `api_hint` (volgende)
 3. PA volledig autonoom vanuit gebruikersbeschrijving (einddoel)
 
-### Te doen
+### Afgerond
 
-- [ ] `domain_registry.py` bouwen — laadt `domains.json`, genereert Gemini function declarations per domein, `dispatch(domain, primitive, params)` methode
-- [ ] Google Tasks als eerste implementatie achter de registry — functies uit `tasks_mcp_server.py` hergebruiken
-- [ ] Ontleder-output koppelen aan registry — vraag → ontleding → dispatch → echte uitvoering
+- [x] `domain_registry.py` gebouwd — `Domain`/`Primitive` modellen, `load_registry()`, `DomainRegistry` met `register()`, `dispatch()`, `to_toolset()`, `register_taken()`
+- [x] Google Tasks als eerste implementatie achter de registry — 4 primitieven (`list_tasks`, `create_task`, `complete_task`, `update_task`)
+- [x] `--execute` flag in CLI — ontleder-output dispatcht naar registry, output getoond per stap
+- [x] Data-flow: `output_as` + pad-expressies (`task_list[0].id`) opgelost in `execute_plan()`
+- [x] Afhankelijkheidsbewaking: stappen die input nodig hebben van een gefaalde stap worden overgeslagen
+
+### Nog open
+
 - [ ] Verkennen: PA genereert implementaties vanuit `api_hint` in `BUILD_CATALOG.json`
+
+---
+
+## B-09 — Conditionele uitvoering in ontleder-plannen
+
+**Doel:** Stappen kunnen conditioneel zijn: "Zo ja, doe dan X". Nu bevat het ontleder-model geen `if`-logica — alle stappen worden altijd gepland en de runtime voert ze sequentieel uit.
+
+**Probleem:** Een vraag als "Als er een mail is van X, maak dan een taak aan" levert nu altijd een `create_task`-stap op, ook als de `search_emails` niets oplevert. De huidige afhankelijkheidsbewaking (B-08) vangt dit gedeeltelijk op via `output_as`, maar alleen als de ontleder de stappen expliciet koppelt.
+
+**Oplossingsrichtingen:**
+1. **Conditioneel veld in `ParsedStep`** — bijv. `condition: "search_results is not empty"`. De runtime evalueert de conditie vóór uitvoering.
+2. **Twee-fase executie** — eerste fase voert "fetch"-stappen uit, tweede fase beslist op basis van de resultaten welke actiestappen uitgevoerd worden. Vereist een lichtgewicht redeneerlaag (LLM-call of rule-based).
+3. **Agentic loop** — de PA krijgt agency: na elke stap beslist hij zelf wat de volgende stap is op basis van de output. Dit is de volledige overgang van "planner" naar "agent".
+
+**Relatie met architectuur:** Optie 3 sluit aan bij het idee van Skills als domein-implementatie (zie HANDOFF.md). Een agent met `to_toolset()` als beschikbare tools kan conditioneel redeneren zonder dat de ontleder dit expliciet hoeft te plannen.
+
+**Aanbevolen volgorde:** B-09a (conditioneel veld, minimalistische fix) → B-09b (agentic loop als de registry voldoende domeinen dekt).
 
 ---
 

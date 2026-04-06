@@ -10,6 +10,8 @@ from dotenv import load_dotenv
 from pydantic import BaseModel, Field
 from pydantic_ai import Agent
 
+from domain_registry import DomainRegistry, load_registry
+
 # Laad .env (Google API key)
 load_dotenv()
 
@@ -40,6 +42,7 @@ USER_CONTEXT = {
     "user_location":  _prefs.get("locatie", "Amsterdam"),
     "mailbox_email":  _prefs.get("emailadres", "gebruiker@example.com"),
     "calendar_id":    _prefs.get("calendar_id", "primary"),
+    "tasklist_id":    _prefs.get("tasklist_id", "@default"),
     "plex_server":    _prefs.get("plex_server", "http://localhost:32400"),
     "plex_libraries": [_prefs.get("plex_bibliotheek", "MyMusic")],
     "rss_feeds":      _prefs.get("rss_feeds", []),
@@ -49,33 +52,6 @@ USER_CONTEXT = {
 # 2. Domein-definities — geladen uit domains.json (MCP capability manifest)
 # ─────────────────────────────────────────────────────────────
 REGISTRY_FILE = Path("domains.json")
-
-class Primitive(BaseModel):
-    name: str
-    description: str
-    parameters: List[str] = Field(default_factory=list)
-
-class Domain(BaseModel):
-    name: str
-    description: str
-    context_vars: Dict[str, str] = Field(default_factory=dict)  # naam → waarde
-    primitives: List[Primitive]
-
-def load_registry(path: Path = REGISTRY_FILE, context: dict = None) -> Dict[str, Domain]:
-    """Laad MCP capability manifest uit domains.json en los context_vars op uit USER_CONTEXT."""
-    if context is None:
-        context = {}
-    raw = json.loads(path.read_text(encoding="utf-8"))
-    domains = {}
-    for key, entry in raw.items():
-        resolved_vars = {var: str(context.get(var, "")) for var in entry.get("context_vars", [])}
-        domains[key] = Domain(
-            name=entry["name"],
-            description=entry["description"],
-            context_vars=resolved_vars,
-            primitives=[Primitive(**p) for p in entry["primitives"]],
-        )
-    return domains
 
 DOMAINS = load_registry(REGISTRY_FILE, USER_CONTEXT)
 
@@ -89,6 +65,19 @@ class ParsedStep(BaseModel):
     parameters: Dict[str, Any] = Field(default_factory=dict)
     # naam van de output van deze stap; volgende stappen verwijzen ernaar via parameters
     output_as: Optional[str] = None
+    # expliciete afhankelijkheden: output_as namen waarvan deze stap afhankelijk is,
+    # ook als de parameters er niet direct naar verwijzen (voor conditionele stappen)
+    depends_on: List[str] = Field(
+        default_factory=list,
+        description=(
+            "Lijst van output_as namen waarvan deze stap afhankelijk is. "
+            "Gebruik dit voor conditionele stappen: als een stap alleen mag worden uitgevoerd "
+            "als een vorige stap succesvol was, vul dan depends_on in met de output_as naam "
+            "van die stap — ook als de parameters er niet direct naar verwijzen. "
+            "Voorbeeld: create_task na search_emails heeft depends_on=['search_results'] "
+            "als de taak alleen aangemaakt moet worden als de mail gevonden is."
+        ),
+    )
 
 class OntledingResult(BaseModel):
     domains: List[str]
@@ -114,6 +103,97 @@ class GapSpec(BaseModel):
     target_domain: str      # domein waar de gap bij hoort
     suggested_primitive: str  # naam van de te bouwen MCP tool
     api_hint: str           # welke API/library dit zou implementeren
+
+class StepResult(BaseModel):
+    step: ParsedStep
+    success: bool
+    result: Any = None
+    error: Optional[str] = None
+
+
+def _navigate_path(obj: Any, path: str) -> Any:
+    """Navigeer een pad-expressie zoals '[0].id' of '.title' op een object."""
+    import re
+    while path:
+        if path.startswith("["):
+            m = re.match(r"\[(\d+)\](.*)", path)
+            if m:
+                obj = obj[int(m.group(1))]
+                path = m.group(2)
+            else:
+                break
+        elif path.startswith("."):
+            m = re.match(r"\.(\w+)(.*)", path)
+            if m:
+                key = m.group(1)
+                obj = obj[key] if isinstance(obj, dict) else getattr(obj, key)
+                path = m.group(2)
+            else:
+                break
+        else:
+            break
+    return obj
+
+
+def _resolve_ref(value: str, context: Dict[str, Any]) -> Any:
+    """Los een output_as verwijzing op, incl. pad-expressies als 'task_list[0].id'."""
+    if value in context:
+        return context[value]
+    for key in context:
+        if value.startswith(key + ".") or value.startswith(key + "["):
+            try:
+                return _navigate_path(context[key], value[len(key):])
+            except (KeyError, IndexError, TypeError):
+                pass
+    return value  # geen match: geef de letterlijke string terug
+
+
+def execute_plan(registry: DomainRegistry, ontleding: OntledingResult) -> List["StepResult"]:
+    """Voer alle stappen uit een OntledingResult uit via de DomainRegistry.
+
+    Handelt output_as/data-flow af: output van stap N wordt doorgegeven
+    als parameter aan latere stappen die ernaar verwijzen.
+    Pad-expressies zoals 'task_list[0].id' worden opgelost.
+    Stappen die afhangen van een gefaalde stap (via output_as) worden overgeslagen.
+    """
+    context: Dict[str, Any] = {}       # output_as naam → resultaat
+    failed_outputs: set = set()        # output_as namen van gefaalde stappen
+    results: List[StepResult] = []
+    for step in ontleding.steps:
+        # Check of een vereiste input afkomstig is van een gefaalde stap
+        # (via parameter-verwijzingen of via expliciete depends_on)
+        blocked_by = next(
+            (v for v in step.parameters.values()
+             if isinstance(v, str) and any(v == k or v.startswith(k + ".") or v.startswith(k + "[")
+                                           for k in failed_outputs)),
+            None,
+        ) or next((dep for dep in step.depends_on if dep in failed_outputs), None)
+        if blocked_by is not None:
+            results.append(StepResult(
+                step=step, success=False,
+                error=f"Overgeslagen: vereiste input '{blocked_by}' is niet beschikbaar (vorige stap mislukt).",
+            ))
+            if step.output_as:
+                failed_outputs.add(step.output_as)
+            continue
+
+        resolved_params: Dict[str, Any] = {}
+        for k, v in step.parameters.items():
+            if isinstance(v, str):
+                resolved_params[k] = _resolve_ref(v, context)
+            else:
+                resolved_params[k] = v
+        try:
+            result = registry.dispatch(step.domain, step.primitive, resolved_params)
+            if step.output_as:
+                context[step.output_as] = result
+            results.append(StepResult(step=step, success=True, result=result))
+        except Exception as e:
+            if step.output_as:
+                failed_outputs.add(step.output_as)
+            results.append(StepResult(step=step, success=False, error=str(e)))
+    return results
+
 
 BUILD_CATALOG_FILE = Path("BUILD_CATALOG.json")
 
@@ -170,6 +250,15 @@ SYSTEM_PROMPT = (
     "Geef elke stap waarvan de output door een latere stap gebruikt wordt een output_as naam, bijv. 'step_1_result'. "
     "In de parameters van de volgende stap verwijs je naar die naam als waarde, bijv. {'message_id': 'step_1_result'}. "
     "Stappen die niemand anders nodig heeft krijgen geen output_as. "
+
+    "\n\nRegels voor depends_on: "
+    "Gebruik depends_on voor conditionele stappen — stappen die alleen uitgevoerd mogen worden "
+    "als een vorige stap succesvol was. "
+    "Als de vraag 'Zo ja...' of 'Als X bestaat...' bevat, vul dan depends_on in met de output_as naam "
+    "van de stap waarvan het resultaat bepaalt of deze stap uitgevoerd wordt. "
+    "Voorbeeld: 'Heb ik een mail van X? Zo ja, maak een taak aan' → "
+    "create_task krijgt depends_on=['search_results'], ook als title en notes hardcoded zijn. "
+    "Laat depends_on leeg ([]) als de stap altijd uitgevoerd moet worden."
 
     "\n\nGeef altijd ALLE benodigde stappen terug — ook tussenliggende ophaalstappen (bijv. eerst zoeken, dan lezen)."
 )
@@ -406,6 +495,8 @@ def print_result(
         print(f"     Params  : {step.parameters}")
         if step.output_as:
             print(f"     Output  → {step.output_as}")
+        if step.depends_on:
+            print(f"     Vereist : {', '.join(step.depends_on)}")
     if not result.steps:
         print("  (geen stappen — zie uitleg)")
     print("─" * 70)
@@ -426,6 +517,20 @@ def print_result(
         print("─" * 70)
     if result.explanation:
         print(f"Uitleg: {result.explanation}")
+    print()
+
+def print_execution(step_results: List["StepResult"]) -> None:
+    if not step_results:
+        return
+    print("Uitvoer:")
+    for i, sr in enumerate(step_results, 1):
+        label = f"[{sr.step.domain}] {sr.step.primitive}"
+        if sr.success:
+            print(f"  {i}. ✓ {label}")
+            print(f"     {sr.result}")
+        else:
+            print(f"  {i}. ✗ {label}")
+            print(f"     {sr.error}")
     print()
 
 def print_verify(verify: VerifyResult) -> None:
@@ -520,6 +625,11 @@ def main():
         action="store_true",
         help="Voer een tweede verify-pass uit na elke ontleding"
     )
+    parser.add_argument(
+        "--execute", "-e",
+        action="store_true",
+        help="Voer de ontlede stappen daadwerkelijk uit via de DomainRegistry"
+    )
     args = parser.parse_args()
 
     # Initialiseer agents met gekozen model
@@ -527,6 +637,12 @@ def main():
     _active_model_id = MODELS[args.model]
     _agent = make_agent(_active_model_id)
     _verify_agent = make_verify_agent(_active_model_id)
+
+    # Initialiseer registry als --execute aan staat
+    registry = None
+    if args.execute:
+        registry = DomainRegistry.from_json(REGISTRY_FILE, USER_CONTEXT)
+        registry.register_taken()
 
     session = args.session or datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
 
@@ -539,6 +655,7 @@ def main():
     print(f"Gebruiker: {USER_CONTEXT['user_name']} ({USER_CONTEXT['mailbox_email']})")
     print(f"Sessie : {session}")
     print(f"Model  : {MODELS[args.model]}")
+    print(f"Uitvoer: {'aan' if args.execute else 'uit'}")
     print(f"Log    : {LOG_FILE.resolve()}")
     print("Typ 'stop' om te stoppen.\n")
 
@@ -560,6 +677,10 @@ def main():
             else:
                 print_result(result, gap_specs=gap_specs)
             log_entry(session, vraag, result, verify=verify, gap_specs=gap_specs)
+
+            if args.execute and registry is not None:
+                step_results = execute_plan(registry, result)
+                print_execution(step_results)
 
         except Exception as e:
             print(f"Fout: {e}\n")
