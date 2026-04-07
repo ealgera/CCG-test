@@ -199,6 +199,11 @@ class DomainRegistry:
         skill_path = Path(__file__).parent / ".agents" / "skills" / "documenten" / "SKILL.md"
         self.register_skill("Documenten", skill_path)
 
+    def register_voeding_skill(self) -> None:
+        """Registreer het Voeding-domein (calorietracker) via SKILL.md."""
+        skill_path = Path(__file__).parent / ".agents" / "skills" / "voeding" / "SKILL.md"
+        self.register_skill("Voeding", skill_path)
+
 
 # ─────────────────────────────────────────────────────────────
 # 4. Skill-dispatch: handlers voor SKILL.md-gebaseerde domeinen
@@ -231,10 +236,19 @@ def _make_skill_handler(skill_path: Path, domain: str, primitive: str) -> Callab
     (summarize_document, find_in_document) gebruiken een pydantic-ai sub-agent.
     """
     dispatch_map: dict[str, Callable] = {
+        # Documenten
         "extract_text": _skill_extract_text,
         "extract_tables": _skill_extract_tables,
         "summarize_document": _skill_summarize_document,
         "find_in_document": _skill_find_in_document,
+        # Voeding
+        "daily_summary": _skill_voeding_daily_summary,
+        "list_meals": _skill_voeding_list_meals,
+        "search_food": _skill_voeding_search_food,
+        "log_weight": _skill_voeding_log_weight,
+        "get_weight_logs": _skill_voeding_get_weight_logs,
+        "get_trends": _skill_voeding_get_trends,
+        "macro_report": _skill_voeding_macro_report,
     }
     impl = dispatch_map.get(primitive)
     if impl is not None:
@@ -400,6 +414,128 @@ def _skill_find_in_document(
     result = agent.run_sync(prompt)
     _vlog(f"LLM-resultaat: {len(result.output)} tekens")
     return result.output
+
+
+# ─────────────────────────────────────────────────────────────
+# 4b. Voeding Skill-handlers — HTTP calls naar lokale calorietracker
+# ─────────────────────────────────────────────────────────────
+
+_VOEDING_BASE_URL = "http://127.0.0.1:8001"
+
+
+def _voeding_get(endpoint: str, params: dict | None = None) -> Any:
+    """Helper: GET request naar de calorietracker API."""
+    import requests
+
+    url = f"{_VOEDING_BASE_URL}{endpoint}"
+    _vlog(f"HTTP GET {url} params={params}")
+    try:
+        resp = requests.get(url, params=params, timeout=10)
+        resp.raise_for_status()
+        data = resp.json()
+        _vlog(f"HTTP {resp.status_code} — {len(str(data))} tekens response")
+        return data
+    except requests.ConnectionError:
+        raise ConnectionError(
+            f"Calorietracker server niet bereikbaar op {_VOEDING_BASE_URL}"
+        )
+
+
+def _voeding_post(endpoint: str, body: dict) -> Any:
+    """Helper: POST request naar de calorietracker API."""
+    import requests
+
+    url = f"{_VOEDING_BASE_URL}{endpoint}"
+    _vlog(f"HTTP POST {url} body={body}")
+    try:
+        resp = requests.post(url, json=body, timeout=10)
+        resp.raise_for_status()
+        data = resp.json()
+        _vlog(f"HTTP {resp.status_code} — {len(str(data))} tekens response")
+        return data
+    except requests.ConnectionError:
+        raise ConnectionError(
+            f"Calorietracker server niet bereikbaar op {_VOEDING_BASE_URL}"
+        )
+
+
+def _skill_voeding_daily_summary(date: str = "", **_: Any) -> dict:
+    """Dagelijks overzicht: calorieën, macro's, signalen."""
+    from datetime import date as date_cls
+
+    _vlog("Handler: _skill_voeding_daily_summary (deterministisch)")
+    if not date:
+        date = str(date_cls.today())
+    _vlog(f"Datum: {date}")
+    return _voeding_get("/api/v1/meals/summary/daily", {"date": date})
+
+
+def _skill_voeding_list_meals(
+    date_from: str = "", date_to: str = "", **_: Any
+) -> list:
+    """Haal maaltijden op, optioneel gefilterd op datum."""
+    _vlog("Handler: _skill_voeding_list_meals (deterministisch)")
+    params: dict[str, str] = {}
+    if date_from:
+        params["date_from"] = date_from
+    if date_to:
+        params["date_to"] = date_to
+    _vlog(f"Filters: {params or 'geen'}")
+    return _voeding_get("/api/v1/meals/", params or None)
+
+
+def _skill_voeding_search_food(query: str, **_: Any) -> list:
+    """Zoek voedingsmiddelen op naam of merk."""
+    _vlog("Handler: _skill_voeding_search_food (deterministisch)")
+    _vlog(f"Zoekterm: {query}")
+    return _voeding_get("/api/v1/food-items/search/", {"query": query, "limit": 10})
+
+
+def _skill_voeding_log_weight(
+    weight_kg: float | str, log_date: str = "", **_: Any
+) -> dict:
+    """Registreer een gewichtsmeting."""
+    from datetime import date as date_cls
+
+    _vlog("Handler: _skill_voeding_log_weight (deterministisch)")
+    if not log_date:
+        log_date = str(date_cls.today())
+    _vlog(f"Gewicht: {weight_kg} kg op {log_date}")
+    return _voeding_post(
+        "/api/v1/users/me/weight-logs",
+        {"weight_kg": float(weight_kg), "log_date": log_date},
+    )
+
+
+def _skill_voeding_get_weight_logs(limit: int | str = 30, **_: Any) -> list:
+    """Haal recente gewichtsmetingen op."""
+    _vlog("Handler: _skill_voeding_get_weight_logs (deterministisch)")
+    _vlog(f"Limit: {limit}")
+    return _voeding_get("/api/v1/users/me/weight-logs", {"limit": int(limit)})
+
+
+def _skill_voeding_get_trends(
+    start_date: str, end_date: str, **_: Any
+) -> dict:
+    """Haal trendrapport op."""
+    _vlog("Handler: _skill_voeding_get_trends (deterministisch)")
+    _vlog(f"Periode: {start_date} → {end_date}")
+    return _voeding_get(
+        "/api/v1/reports/trends",
+        {"start_date": start_date, "end_date": end_date},
+    )
+
+
+def _skill_voeding_macro_report(
+    start_date: str, end_date: str, **_: Any
+) -> dict:
+    """Haal macro-balansrapport op."""
+    _vlog("Handler: _skill_voeding_macro_report (deterministisch)")
+    _vlog(f"Periode: {start_date} → {end_date}")
+    return _voeding_get(
+        "/api/v1/reports/macro-balance",
+        {"start_date": start_date, "end_date": end_date},
+    )
 
 
 # ─────────────────────────────────────────────────────────────

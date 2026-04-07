@@ -663,6 +663,7 @@ def main():
         registry = DomainRegistry.from_json(REGISTRY_FILE, USER_CONTEXT)
         registry.register_taken()
         registry.register_documenten_skill()
+        registry.register_voeding_skill()
 
     session = args.session or datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
 

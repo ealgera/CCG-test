@@ -391,5 +391,47 @@
         "parameters": ["file_path", "query"]
       }
     ]
+  },
+  "Voeding": {
+    "name": "Voeding",
+    "description": "Calorietracker: maaltijden bekijken, voedingsmiddelen zoeken, dagelijks overzicht, gewicht loggen en voedingsrapporten. Gebruik dit voor alles rond eten, calorieën, macro's, gewicht en voedingsdoelen.",
+    "context_vars": [],
+    "primitives": [
+      {
+        "name": "daily_summary",
+        "description": "Dagelijks overzicht van calorieën, macro's (eiwit/koolhydraten/vet), vezels, vocht en persoonlijke signalen. Gebruik voor: 'hoeveel calorieën vandaag', 'hoe sta ik ervoor', 'wat heb ik vandaag binnen'. date in YYYY-MM-DD, standaard vandaag.",
+        "parameters": ["date"]
+      },
+      {
+        "name": "list_meals",
+        "description": "Haal maaltijden op, optioneel gefilterd op datum. Gebruik voor: 'wat heb ik gegeten', 'toon mijn maaltijden van gisteren'. Datums in YYYY-MM-DD.",
+        "parameters": ["date_from", "date_to"]
+      },
+      {
+        "name": "search_food",
+        "description": "Zoek voedingsmiddelen op naam of merk. Gebruik voor: 'zoek havermout', 'welke broodsoorten heb ik', 'calorieën van yoghurt'.",
+        "parameters": ["query"]
+      },
+      {
+        "name": "log_weight",
+        "description": "Registreer een gewichtsmeting. Gebruik voor: 'log mijn gewicht 82 kg', 'ik weeg 80.5'. log_date in YYYY-MM-DD, standaard vandaag.",
+        "parameters": ["weight_kg", "log_date"]
+      },
+      {
+        "name": "get_weight_logs",
+        "description": "Haal recente gewichtsmetingen op. Gebruik voor: 'hoeveel weeg ik', 'gewichtsverloop', 'mijn laatste weging'.",
+        "parameters": ["limit"]
+      },
+      {
+        "name": "get_trends",
+        "description": "Trendrapport: dagelijkse trends, gewichtstrends, weekgemiddelden, doelanalyse. Gebruik voor: 'hoe gaat het deze week', 'calorie-trend afgelopen maand'. Datums in YYYY-MM-DD.",
+        "parameters": ["start_date", "end_date"]
+      },
+      {
+        "name": "macro_report",
+        "description": "Macronutrienten-balansrapport: verdeling eiwit/koolhydraten/vet vs doelen, suiker- en vetanalyse, vezelinname. Gebruik voor: 'macro-verdeling deze week', 'eet ik genoeg eiwit'. Datums in YYYY-MM-DD.",
+        "parameters": ["start_date", "end_date"]
+      }
+    ]
   }
 }

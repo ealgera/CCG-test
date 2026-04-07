@@ -57,7 +57,7 @@ def registry_with_mock(registry):
 
 def test_from_json_laadt_alle_domeinen(registry):
     domeinen = registry.list_domains()
-    assert len(domeinen) == 8
+    assert len(domeinen) == 9
     assert "Mail" in domeinen
     assert "Agenda" in domeinen
     assert "Weer" in domeinen
@@ -66,6 +66,7 @@ def test_from_json_laadt_alle_domeinen(registry):
     assert "Plex" in domeinen
     assert "Taken" in domeinen
     assert "Documenten" in domeinen
+    assert "Voeding" in domeinen
 
 
 def test_from_json_laadt_primitieven_correct(registry):
@@ -435,3 +436,48 @@ def test_to_toolset_met_skill(registry_with_skill):
     assert "Documenten__extract_tables" in tool_namen
     assert "Documenten__summarize_document" in tool_namen
     assert "Documenten__find_in_document" in tool_namen
+
+
+# ─────────────────────────────────────────────────────────────
+# 11. Voeding Skill-registratie
+# ─────────────────────────────────────────────────────────────
+
+
+@pytest.fixture
+def registry_with_voeding_skill(registry, skill_path, monkeypatch):
+    """Registry met Voeding-skill (gemockte handlers)."""
+    import domain_registry
+
+    def mock_make_handler(sp, domain, primitive):
+        def handler(**params):
+            return {"skill": True, "domain": domain, "primitive": primitive, "params": params}
+        return handler
+
+    monkeypatch.setattr(domain_registry, "_make_skill_handler", mock_make_handler)
+    registry.register_skill("Voeding", skill_path)
+    return registry
+
+
+def test_register_voeding_skill_alle_primitieven(registry_with_voeding_skill):
+    """Voeding-skill registreert alle 7 primitieven."""
+    for prim in [
+        "daily_summary", "list_meals", "search_food", "log_weight",
+        "get_weight_logs", "get_trends", "macro_report",
+    ]:
+        assert registry_with_voeding_skill.is_implemented("Voeding", prim) is True
+
+
+def test_dispatch_voeding_daily_summary(registry_with_voeding_skill):
+    """Dispatch via Voeding Skill-handler werkt."""
+    result = registry_with_voeding_skill.dispatch(
+        "Voeding", "daily_summary", {"date": "2026-04-07"}
+    )
+    assert result["skill"] is True
+    assert result["primitive"] == "daily_summary"
+    assert result["params"]["date"] == "2026-04-07"
+
+
+def test_voeding_coverage(registry_with_voeding_skill):
+    """Coverage telt Voeding-primitieven mee."""
+    cov = registry_with_voeding_skill.implementation_coverage()
+    assert cov["Voeding"] == {"total": 7, "implemented": 7}

@@ -1035,5 +1035,60 @@
       ],
       "gaps": []
     }
+  },
+  {
+    "id": "V1",
+    "category": "Voeding",
+    "question": "Hoeveel calorieën heb ik vandaag gehad?",
+    "notes": "Enkelvoudig, daily_summary voor vandaag",
+    "expected": {
+      "domains": ["Voeding"],
+      "steps": [{"domain": "Voeding", "primitive": "daily_summary"}],
+      "gaps": []
+    }
+  },
+  {
+    "id": "V2",
+    "category": "Voeding",
+    "question": "Wat heb ik gisteren gegeten?",
+    "notes": "Enkelvoudig, list_meals met datum gisteren",
+    "expected": {
+      "domains": ["Voeding"],
+      "steps": [{"domain": "Voeding", "primitive": "list_meals"}],
+      "gaps": []
+    }
+  },
+  {
+    "id": "V3",
+    "category": "Voeding",
+    "question": "Hoeveel calorieën zitten er in havermout?",
+    "notes": "Enkelvoudig, search_food",
+    "expected": {
+      "domains": ["Voeding"],
+      "steps": [{"domain": "Voeding", "primitive": "search_food"}],
+      "gaps": []
+    }
+  },
+  {
+    "id": "V4",
+    "category": "Voeding",
+    "question": "Log mijn gewicht: 81.5 kg",
+    "notes": "Enkelvoudig, log_weight",
+    "expected": {
+      "domains": ["Voeding"],
+      "steps": [{"domain": "Voeding", "primitive": "log_weight"}],
+      "gaps": []
+    }
+  },
+  {
+    "id": "V5",
+    "category": "Voeding",
+    "question": "Hoe ziet mijn macro-verdeling eruit deze week?",
+    "notes": "Enkelvoudig, macro_report met deze week als datumbereik",
+    "expected": {
+      "domains": ["Voeding"],
+      "steps": [{"domain": "Voeding", "primitive": "macro_report"}],
+      "gaps": []
+    }
   }
 ]
