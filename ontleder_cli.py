@@ -10,7 +10,7 @@ from dotenv import load_dotenv
 from pydantic import BaseModel, Field
 from pydantic_ai import Agent
 
-from domain_registry import DomainRegistry, load_registry
+from domain_registry import DomainRegistry, load_registry, set_verbose
 
 # Laad .env (Google API key)
 load_dotenv()
@@ -640,6 +640,11 @@ def main():
         action="store_true",
         help="Voer de ontlede stappen daadwerkelijk uit via de DomainRegistry"
     )
+    parser.add_argument(
+        "--verbose",
+        action="store_true",
+        help="Toon extra details bij skill-uitvoering (handler, API-calls, SKILL.md gebruik)"
+    )
     args = parser.parse_args()
 
     # Initialiseer agents met gekozen model
@@ -647,6 +652,10 @@ def main():
     _active_model_id = MODELS[args.model]
     _agent = make_agent(_active_model_id)
     _verify_agent = make_verify_agent(_active_model_id)
+
+    # Verbose-modus voor skill-dispatch
+    if args.verbose:
+        set_verbose(True)
 
     # Initialiseer registry als --execute aan staat
     registry = None
@@ -667,6 +676,8 @@ def main():
     print(f"Sessie : {session}")
     print(f"Model  : {MODELS[args.model]}")
     print(f"Uitvoer: {'aan' if args.execute else 'uit'}")
+    if args.verbose:
+        print("Verbose: aan")
     print(f"Log    : {LOG_FILE.resolve()}")
     print("Typ 'stop' om te stoppen.\n")
 

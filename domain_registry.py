@@ -207,6 +207,21 @@ class DomainRegistry:
 # Maximaal aantal pagina's per extractie (geheugenbeperking)
 _MAX_SKILL_PAGES = 50
 
+# Verbose-modus: extra output bij skill-dispatch
+_verbose = False
+
+
+def set_verbose(enabled: bool) -> None:
+    """Zet verbose skill-logging aan of uit."""
+    global _verbose
+    _verbose = enabled
+
+
+def _vlog(msg: str) -> None:
+    """Print een verbose-bericht als _verbose aan staat."""
+    if _verbose:
+        print(f"     ⚙ {msg}")
+
 
 def _make_skill_handler(skill_path: Path, domain: str, primitive: str) -> Callable:
     """Factory: genereert een closure die een skill-primitief uitvoert.
@@ -254,25 +269,35 @@ def _skill_extract_text(file_path: str, pages: str | None = None, **_: Any) -> s
     """Extraheer tekst uit PDF als Markdown via pymupdf4llm."""
     import pymupdf4llm
 
+    _vlog("Handler: _skill_extract_text (deterministisch)")
+    _vlog(f"Bestand: {file_path}")
     path = Path(file_path)
     if not path.exists():
         raise FileNotFoundError(f"PDF niet gevonden: {file_path}")
     page_list = _parse_pages(pages)
     if page_list is None:
-        # Beperk tot _MAX_SKILL_PAGES
         import pymupdf
         doc = pymupdf.open(str(path))
         total = len(doc)
         doc.close()
+        _vlog(f"Pagina's in PDF: {total}")
         if total > _MAX_SKILL_PAGES:
             page_list = list(range(_MAX_SKILL_PAGES))
-    return pymupdf4llm.to_markdown(str(path), pages=page_list)
+            _vlog(f"Beperkt tot {_MAX_SKILL_PAGES} pagina's")
+    else:
+        _vlog(f"Geselecteerde pagina's: {page_list}")
+    _vlog("API-call: pymupdf4llm.to_markdown()")
+    result = pymupdf4llm.to_markdown(str(path), pages=page_list)
+    _vlog(f"Resultaat: {len(result)} tekens markdown")
+    return result
 
 
 def _skill_extract_tables(file_path: str, page: int | str | None = None, **_: Any) -> list[dict]:
     """Extraheer tabellen uit PDF via pymupdf."""
     import pymupdf
 
+    _vlog("Handler: _skill_extract_tables (deterministisch)")
+    _vlog(f"Bestand: {file_path}")
     path = Path(file_path)
     if not path.exists():
         raise FileNotFoundError(f"PDF niet gevonden: {file_path}")
@@ -282,14 +307,18 @@ def _skill_extract_tables(file_path: str, page: int | str | None = None, **_: An
         page_idx = int(page) - 1 if int(page) > 0 else 0
         pages_to_check = [doc[page_idx]]
         page_nums = [page_idx]
+        _vlog(f"Pagina: {page_idx + 1}")
     else:
         pages_to_check = list(doc)
         page_nums = list(range(len(doc)))
+        _vlog(f"Alle pagina's doorzoeken ({len(doc)} totaal)")
+    _vlog("API-call: page.find_tables() per pagina")
     for page_num, pg in zip(page_nums, pages_to_check):
         finder = pg.find_tables()
         for table in finder.tables:
             all_tables.append({"page": page_num + 1, "rows": table.extract()})
     doc.close()
+    _vlog(f"Resultaat: {len(all_tables)} tabellen gevonden")
     return all_tables
 
 
@@ -299,29 +328,38 @@ def _skill_summarize_document(
     """Vat PDF samen via tekst-extractie + LLM sub-agent."""
     from pydantic_ai import Agent
 
+    _vlog("Handler: _skill_summarize_document (AI-gestuurd)")
+    _vlog(f"Bestand: {file_path}")
+    if instruction:
+        _vlog(f"Instructie: {instruction}")
+
     md_text = _skill_extract_text(file_path)
     if not md_text.strip():
         return "Geen tekst gevonden in het document."
 
-    # Beperk input voor de LLM (max ~30k tekens)
-    if len(md_text) > 30_000:
+    truncated = len(md_text) > 30_000
+    if truncated:
         md_text = md_text[:30_000] + "\n\n[... document ingekort voor samenvatting ...]"
+        _vlog(f"Document ingekort: 30.000 van {len(md_text)} tekens")
 
     skill_context = ""
     if skill_path and skill_path.exists():
         skill_context = f"\n\nSkill-referentie:\n{skill_path.read_text(encoding='utf-8')[:2000]}"
+        _vlog(f"SKILL.md geladen: {skill_path}")
 
     instruction_text = f" Instructie: {instruction}" if instruction else ""
     prompt = (
         f"Vat het volgende document samen in het Nederlands.{instruction_text}\n\n"
         f"Document:\n{md_text}{skill_context}"
     )
+    _vlog(f"LLM-prompt: {len(prompt)} tekens → gemini-flash-lite")
     agent: Agent[None, str] = Agent(
         model="google-gla:gemini-flash-lite-latest",
         output_type=str,
         system_prompt="Je bent een document-samenvatter. Geef een beknopte, informatieve samenvatting.",
     )
     result = agent.run_sync(prompt)
+    _vlog(f"LLM-resultaat: {len(result.output)} tekens")
     return result.output
 
 
@@ -330,6 +368,10 @@ def _skill_find_in_document(
 ) -> str:
     """Doorzoek PDF op vraag/trefwoord via tekst-extractie + LLM sub-agent."""
     from pydantic_ai import Agent
+
+    _vlog("Handler: _skill_find_in_document (AI-gestuurd)")
+    _vlog(f"Bestand: {file_path}")
+    _vlog(f"Zoekvraag: {query}")
 
     md_text = _skill_extract_text(file_path)
     if not md_text.strip():
@@ -341,6 +383,7 @@ def _skill_find_in_document(
     skill_context = ""
     if skill_path and skill_path.exists():
         skill_context = f"\n\nSkill-referentie:\n{skill_path.read_text(encoding='utf-8')[:2000]}"
+        _vlog(f"SKILL.md geladen: {skill_path}")
 
     prompt = (
         f"Zoek in het volgende document naar informatie over: {query}\n"
@@ -348,12 +391,14 @@ def _skill_find_in_document(
         f"Als er niets gevonden wordt, zeg dat dan.\n\n"
         f"Document:\n{md_text}{skill_context}"
     )
+    _vlog(f"LLM-prompt: {len(prompt)} tekens → gemini-flash-lite")
     agent: Agent[None, str] = Agent(
         model="google-gla:gemini-flash-lite-latest",
         output_type=str,
         system_prompt="Je bent een document-doorzoeker. Vind en citeer relevante passages.",
     )
     result = agent.run_sync(prompt)
+    _vlog(f"LLM-resultaat: {len(result.output)} tekens")
     return result.output
 
 
