@@ -975,5 +975,65 @@
       ],
       "gaps": []
     }
+  },
+  {
+    "id": "D1",
+    "category": "Documenten",
+    "question": "Wat staat er in het bestand rapport.pdf?",
+    "notes": "Enkelvoudig, extract_text",
+    "expected": {
+      "domains": ["Documenten"],
+      "steps": [{"domain": "Documenten", "primitive": "extract_text"}],
+      "gaps": []
+    }
+  },
+  {
+    "id": "D2",
+    "category": "Documenten",
+    "question": "Vat het document jaarverslag-2025.pdf samen",
+    "notes": "Enkelvoudig, summarize_document",
+    "expected": {
+      "domains": ["Documenten"],
+      "steps": [{"domain": "Documenten", "primitive": "summarize_document"}],
+      "gaps": []
+    }
+  },
+  {
+    "id": "D3",
+    "category": "Documenten",
+    "question": "Welke tabellen zitten er in factuur.pdf?",
+    "notes": "Enkelvoudig, extract_tables",
+    "expected": {
+      "domains": ["Documenten"],
+      "steps": [{"domain": "Documenten", "primitive": "extract_tables"}],
+      "gaps": []
+    }
+  },
+  {
+    "id": "D4",
+    "category": "Documenten",
+    "question": "Zoek in het contract of er iets staat over opzegtermijn",
+    "notes": "Enkelvoudig, find_in_document met query",
+    "expected": {
+      "domains": ["Documenten"],
+      "steps": [{"domain": "Documenten", "primitive": "find_in_document"}],
+      "gaps": []
+    }
+  },
+  {
+    "id": "D5",
+    "category": "Documenten",
+    "question": "Lees de bijlage uit de mail van de verzekeraar en maak er een taak van",
+    "notes": "Multi-domein: Mail (search + read) + Documenten (extract_text of summarize) + Taken (create_task). Data-flow aanwezig.",
+    "expected": {
+      "domains": ["Mail", "Documenten", "Taken"],
+      "steps": [
+        {"domain": "Mail", "primitive": "search_emails"},
+        {"domain": "Mail", "primitive": "read_email"},
+        {"domain": "Documenten", "primitive": "extract_text"},
+        {"domain": "Taken", "primitive": "create_task"}
+      ],
+      "gaps": []
+    }
   }
 ]

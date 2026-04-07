@@ -46,6 +46,7 @@ USER_CONTEXT = {
     "plex_server":    _prefs.get("plex_server", "http://localhost:32400"),
     "plex_libraries": [_prefs.get("plex_bibliotheek", "MyMusic")],
     "rss_feeds":      _prefs.get("rss_feeds", []),
+    "documents_dir":  _prefs.get("documents_dir", str(Path.home() / "Documents")),
 }
 
 # ─────────────────────────────────────────────────────────────
@@ -234,6 +235,15 @@ SYSTEM_PROMPT = (
     "Voorbeelden van ontbrekende concepten: zonsopgang/zonsondergang, historisch weer, astronomische data. "
     "Gebruik get_current_weather of get_weather_forecast NIET voor deze gevallen. "
     "Vul het gaps-veld in met elk ontbrekend concept dat je herkent (één zin per gap). "
+
+    "\n\nRegel: Documenten-domein. "
+    "Als de gebruiker vraagt om een PDF te analyseren, lezen, samenvatten, doorzoeken of tabellen te extraheren, "
+    "plan dan ALTIJD de bijbehorende Documenten-primitief "
+    "(extract_text, summarize_document, find_in_document, extract_tables). "
+    "Gebruik de bestandsnaam uit de vraag als file_path parameter. "
+    "Als de gebruiker geen specifieke bestandsnaam noemt ('dit document', 'deze PDF', 'een PDF'), "
+    "plan de stap toch met file_path='document.pdf' — de runtime lost het pad op. "
+    "Dit is GEEN gap: het Documenten-domein is beschikbaar. "
 
     "\n\nRegels voor context_used: "
     "Vul context_used ALTIJD in voor elke stap die een context_var als standaardwaarde gebruikt. "
@@ -643,6 +653,7 @@ def main():
     if args.execute:
         registry = DomainRegistry.from_json(REGISTRY_FILE, USER_CONTEXT)
         registry.register_taken()
+        registry.register_documenten_skill()
 
     session = args.session or datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
 

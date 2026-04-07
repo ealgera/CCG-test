@@ -57,7 +57,7 @@ def registry_with_mock(registry):
 
 def test_from_json_laadt_alle_domeinen(registry):
     domeinen = registry.list_domains()
-    assert len(domeinen) == 7
+    assert len(domeinen) == 8
     assert "Mail" in domeinen
     assert "Agenda" in domeinen
     assert "Weer" in domeinen
@@ -65,6 +65,7 @@ def test_from_json_laadt_alle_domeinen(registry):
     assert "Webscraping" in domeinen
     assert "Plex" in domeinen
     assert "Taken" in domeinen
+    assert "Documenten" in domeinen
 
 
 def test_from_json_laadt_primitieven_correct(registry):
@@ -317,3 +318,120 @@ def test_execute_plan_output_as_niet_gebruikt(registry_with_mock):
 
     assert results[0].success is True
     assert results[1].success is True
+
+
+# ─────────────────────────────────────────────────────────────
+# 10. Skill-registratie en dispatch
+# ─────────────────────────────────────────────────────────────
+
+
+@pytest.fixture
+def skill_path(tmp_path):
+    """Maak een tijdelijke SKILL.md aan."""
+    skill_md = tmp_path / "SKILL.md"
+    skill_md.write_text(
+        "---\nname: documenten\ndescription: test skill\n---\n\nMock skill voor tests.",
+        encoding="utf-8",
+    )
+    return skill_md
+
+
+@pytest.fixture
+def registry_with_skill(registry, skill_path, monkeypatch):
+    """Registry met Documenten-skill (gemockte handlers)."""
+    # Mock de skill-handlers zodat er geen echte PDF-verwerking nodig is
+    import domain_registry
+
+    original_make = domain_registry._make_skill_handler
+
+    def mock_make_handler(sp, domain, primitive):
+        def handler(**params):
+            return {"skill": True, "domain": domain, "primitive": primitive, "params": params}
+        return handler
+
+    monkeypatch.setattr(domain_registry, "_make_skill_handler", mock_make_handler)
+    registry.register_skill("Documenten", skill_path)
+    monkeypatch.setattr(domain_registry, "_make_skill_handler", original_make)
+    return registry
+
+
+def test_register_skill_registreert_alle_primitieven(registry, skill_path, monkeypatch):
+    """register_skill() registreert alle 4 Documenten-primitieven als is_implemented."""
+    import domain_registry
+
+    def mock_make(sp, domain, primitive):
+        return lambda **p: None
+
+    monkeypatch.setattr(domain_registry, "_make_skill_handler", mock_make)
+    registry.register_skill("Documenten", skill_path)
+
+    for prim in ["extract_text", "extract_tables", "summarize_document", "find_in_document"]:
+        assert registry.is_implemented("Documenten", prim) is True
+
+
+def test_register_skill_onbekend_domein(registry, skill_path):
+    """register_skill() weigert een onbekend domein."""
+    with pytest.raises(DomainNotFoundError):
+        registry.register_skill("BestaatNiet", skill_path)
+
+
+def test_register_skill_ongeldig_pad(registry, tmp_path):
+    """register_skill() weigert een niet-bestaand pad."""
+    with pytest.raises(FileNotFoundError):
+        registry.register_skill("Documenten", tmp_path / "bestaat_niet.md")
+
+
+def test_dispatch_skill_extract_text(registry_with_skill):
+    """Dispatch via Skill-handler levert het verwachte resultaat."""
+    result = registry_with_skill.dispatch(
+        "Documenten", "extract_text", {"file_path": "/tmp/test.pdf"}
+    )
+    assert result["skill"] is True
+    assert result["domain"] == "Documenten"
+    assert result["primitive"] == "extract_text"
+    assert result["params"]["file_path"] == "/tmp/test.pdf"
+
+
+def test_dispatch_skill_find_in_document(registry_with_skill):
+    """Dispatch via Skill-handler voor find_in_document."""
+    result = registry_with_skill.dispatch(
+        "Documenten", "find_in_document", {"file_path": "/tmp/test.pdf", "query": "opzegtermijn"}
+    )
+    assert result["primitive"] == "find_in_document"
+    assert result["params"]["query"] == "opzegtermijn"
+
+
+def test_skill_en_callable_naast_elkaar(registry_with_skill):
+    """Skills en callables werken naast elkaar in dezelfde registry."""
+    # Taken als callable
+    def mock_list(tasklist_id="@default"):
+        return [{"id": "t1"}]
+
+    registry_with_skill.register("Taken", "list_tasks", mock_list)
+
+    # Dispatch callable
+    taken_result = registry_with_skill.dispatch("Taken", "list_tasks", {})
+    assert taken_result == [{"id": "t1"}]
+
+    # Dispatch skill
+    doc_result = registry_with_skill.dispatch(
+        "Documenten", "extract_text", {"file_path": "/tmp/test.pdf"}
+    )
+    assert doc_result["skill"] is True
+
+
+def test_implementation_coverage_met_skill(registry_with_skill):
+    """implementation_coverage() telt Skill-primitieven mee."""
+    cov = registry_with_skill.implementation_coverage()
+    assert cov["Documenten"] == {"total": 4, "implemented": 4}
+    assert cov["Taken"]["implemented"] == 0  # Geen callables geregistreerd
+
+
+def test_to_toolset_met_skill(registry_with_skill):
+    """to_toolset() bevat Skill-primitieven met juiste namen."""
+    ts = registry_with_skill.to_toolset()
+    tool_namen = list(ts.tools.keys())
+    assert "Documenten__extract_text" in tool_namen
+    assert "Documenten__extract_tables" in tool_namen
+    assert "Documenten__summarize_document" in tool_namen
+    assert "Documenten__find_in_document" in tool_namen

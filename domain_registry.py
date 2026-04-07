@@ -71,6 +71,7 @@ class DomainRegistry:
     def __init__(self, domains: dict[str, Domain]) -> None:
         self._domains = domains
         self._implementations: dict[tuple[str, str], Callable] = {}
+        self._skills: dict[str, Path] = {}  # domein → SKILL.md pad
 
     @classmethod
     def from_json(cls, path: str | Path, context: dict | None = None) -> "DomainRegistry":
@@ -92,6 +93,27 @@ class DomainRegistry:
         if primitive not in known:
             raise PrimitiveNotFoundError(f"Primitief '{primitive}' niet gevonden in domein '{domain}'.")
         self._implementations[(domain, primitive)] = fn
+
+    def register_skill(self, domain: str, skill_path: Path) -> None:
+        """Registreer een SKILL.md als implementatie voor alle primitieven van een domein.
+
+        Leest de SKILL.md en genereert per primitief een handler-closure die
+        de skill uitvoert. Deterministische primitieven (extract_text, extract_tables)
+        voeren direct pymupdf4llm calls uit. AI-gestuurde primitieven (summarize_document,
+        find_in_document) gebruiken een pydantic-ai sub-agent.
+
+        Raises:
+            DomainNotFoundError: als het domein niet in het manifest staat.
+            FileNotFoundError: als skill_path niet bestaat.
+        """
+        if domain not in self._domains:
+            raise DomainNotFoundError(f"Domein '{domain}' niet gevonden in manifest.")
+        if not skill_path.exists():
+            raise FileNotFoundError(f"SKILL.md niet gevonden: {skill_path}")
+        self._skills[domain] = skill_path
+        for prim in self._domains[domain].primitives:
+            handler = _make_skill_handler(skill_path, domain, prim.name)
+            self._implementations[(domain, prim.name)] = handler
 
     # ── Dispatch ─────────────────────────────────────────────
 
@@ -172,9 +194,171 @@ class DomainRegistry:
         self.register("Taken", "complete_task", _taken_complete_task)
         self.register("Taken", "update_task", _taken_update_task)
 
+    def register_documenten_skill(self) -> None:
+        """Registreer het Documenten-domein via SKILL.md."""
+        skill_path = Path(__file__).parent / ".agents" / "skills" / "documenten" / "SKILL.md"
+        self.register_skill("Documenten", skill_path)
+
 
 # ─────────────────────────────────────────────────────────────
-# 4. Google Tasks implementaties
+# 4. Skill-dispatch: handlers voor SKILL.md-gebaseerde domeinen
+# ─────────────────────────────────────────────────────────────
+
+# Maximaal aantal pagina's per extractie (geheugenbeperking)
+_MAX_SKILL_PAGES = 50
+
+
+def _make_skill_handler(skill_path: Path, domain: str, primitive: str) -> Callable:
+    """Factory: genereert een closure die een skill-primitief uitvoert.
+
+    Deterministische primitieven (extract_text, extract_tables) voeren
+    direct pymupdf4llm/pymupdf calls uit. AI-gestuurde primitieven
+    (summarize_document, find_in_document) gebruiken een pydantic-ai sub-agent.
+    """
+    dispatch_map: dict[str, Callable] = {
+        "extract_text": _skill_extract_text,
+        "extract_tables": _skill_extract_tables,
+        "summarize_document": _skill_summarize_document,
+        "find_in_document": _skill_find_in_document,
+    }
+    impl = dispatch_map.get(primitive)
+    if impl is not None:
+        def handler(**params: Any) -> Any:
+            return impl(skill_path=skill_path, **params)
+        return handler
+
+    # Fallback: onbekende primitief → NotImplementedError bij aanroep
+    def fallback_handler(**params: Any) -> Any:
+        raise NotImplementedError(
+            f"Skill-primitief '{domain}/{primitive}' heeft geen handler in _make_skill_handler."
+        )
+    return fallback_handler
+
+
+def _parse_pages(pages: str | None) -> list[int] | None:
+    """Vertaal gebruikers-pagina string ('1,3,5' of '2-4') naar 0-indexed lijst."""
+    if not pages:
+        return None
+    result: list[int] = []
+    for part in str(pages).split(","):
+        part = part.strip()
+        if "-" in part:
+            start, end = part.split("-", 1)
+            result.extend(range(int(start) - 1, int(end)))
+        else:
+            result.append(int(part) - 1)
+    return result
+
+
+def _skill_extract_text(file_path: str, pages: str | None = None, **_: Any) -> str:
+    """Extraheer tekst uit PDF als Markdown via pymupdf4llm."""
+    import pymupdf4llm
+
+    path = Path(file_path)
+    if not path.exists():
+        raise FileNotFoundError(f"PDF niet gevonden: {file_path}")
+    page_list = _parse_pages(pages)
+    if page_list is None:
+        # Beperk tot _MAX_SKILL_PAGES
+        import pymupdf
+        doc = pymupdf.open(str(path))
+        total = len(doc)
+        doc.close()
+        if total > _MAX_SKILL_PAGES:
+            page_list = list(range(_MAX_SKILL_PAGES))
+    return pymupdf4llm.to_markdown(str(path), pages=page_list)
+
+
+def _skill_extract_tables(file_path: str, page: int | str | None = None, **_: Any) -> list[dict]:
+    """Extraheer tabellen uit PDF via pymupdf."""
+    import pymupdf
+
+    path = Path(file_path)
+    if not path.exists():
+        raise FileNotFoundError(f"PDF niet gevonden: {file_path}")
+    doc = pymupdf.open(str(path))
+    all_tables: list[dict] = []
+    if page is not None:
+        page_idx = int(page) - 1 if int(page) > 0 else 0
+        pages_to_check = [doc[page_idx]]
+        page_nums = [page_idx]
+    else:
+        pages_to_check = list(doc)
+        page_nums = list(range(len(doc)))
+    for page_num, pg in zip(page_nums, pages_to_check):
+        finder = pg.find_tables()
+        for table in finder.tables:
+            all_tables.append({"page": page_num + 1, "rows": table.extract()})
+    doc.close()
+    return all_tables
+
+
+def _skill_summarize_document(
+    file_path: str, instruction: str = "", skill_path: Path | None = None, **_: Any
+) -> str:
+    """Vat PDF samen via tekst-extractie + LLM sub-agent."""
+    from pydantic_ai import Agent
+
+    md_text = _skill_extract_text(file_path)
+    if not md_text.strip():
+        return "Geen tekst gevonden in het document."
+
+    # Beperk input voor de LLM (max ~30k tekens)
+    if len(md_text) > 30_000:
+        md_text = md_text[:30_000] + "\n\n[... document ingekort voor samenvatting ...]"
+
+    skill_context = ""
+    if skill_path and skill_path.exists():
+        skill_context = f"\n\nSkill-referentie:\n{skill_path.read_text(encoding='utf-8')[:2000]}"
+
+    instruction_text = f" Instructie: {instruction}" if instruction else ""
+    prompt = (
+        f"Vat het volgende document samen in het Nederlands.{instruction_text}\n\n"
+        f"Document:\n{md_text}{skill_context}"
+    )
+    agent: Agent[None, str] = Agent(
+        model="google-gla:gemini-flash-lite-latest",
+        output_type=str,
+        system_prompt="Je bent een document-samenvatter. Geef een beknopte, informatieve samenvatting.",
+    )
+    result = agent.run_sync(prompt)
+    return result.output
+
+
+def _skill_find_in_document(
+    file_path: str, query: str, skill_path: Path | None = None, **_: Any
+) -> str:
+    """Doorzoek PDF op vraag/trefwoord via tekst-extractie + LLM sub-agent."""
+    from pydantic_ai import Agent
+
+    md_text = _skill_extract_text(file_path)
+    if not md_text.strip():
+        return "Geen tekst gevonden in het document."
+
+    if len(md_text) > 30_000:
+        md_text = md_text[:30_000] + "\n\n[... document ingekort ...]"
+
+    skill_context = ""
+    if skill_path and skill_path.exists():
+        skill_context = f"\n\nSkill-referentie:\n{skill_path.read_text(encoding='utf-8')[:2000]}"
+
+    prompt = (
+        f"Zoek in het volgende document naar informatie over: {query}\n"
+        f"Geef relevante passages terug in het Nederlands. "
+        f"Als er niets gevonden wordt, zeg dat dan.\n\n"
+        f"Document:\n{md_text}{skill_context}"
+    )
+    agent: Agent[None, str] = Agent(
+        model="google-gla:gemini-flash-lite-latest",
+        output_type=str,
+        system_prompt="Je bent een document-doorzoeker. Vind en citeer relevante passages.",
+    )
+    result = agent.run_sync(prompt)
+    return result.output
+
+
+# ─────────────────────────────────────────────────────────────
+# 5. Google Tasks implementaties
 #    Pure functies zonder MCP-decorators. Auth-logica gekopieerd
 #    uit tasks_mcp_server.py (TODO: naar gedeeld auth-module zodra
 #    meerdere Google domeinen auth nodig hebben).

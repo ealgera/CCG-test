@@ -364,5 +364,32 @@
         "parameters": ["task_id", "title", "notes", "due", "tasklist_id"]
       }
     ]
+  },
+  "Documenten": {
+    "name": "Documenten",
+    "description": "PDF-documenten verwerken: tekst extraheren, tabellen uitlezen, samenvatten en doorzoeken. Werkt met lokale PDF-bestanden. Gebruik dit voor alle vragen over PDF's, documenten, bijlagen en bestanden: 'wat staat er in dit PDF', 'vat dit document samen', 'analyseer deze PDF', 'welke tabellen zitten in dit bestand'. Als de gebruiker een bestandsnaam noemt, gebruik die als file_path. Als geen bestandsnaam gegeven is, plan de stap toch — de runtime lost het pad op.",
+    "context_vars": ["documents_dir"],
+    "primitives": [
+      {
+        "name": "extract_text",
+        "description": "Extraheer de volledige tekst uit een PDF-bestand als Markdown. Gebruik voor: 'wat staat er in dit document', 'lees dit PDF', 'analyseer deze PDF'. file_path is de bestandsnaam of het pad dat de gebruiker noemt (bijv. 'rapport.pdf'). Als de gebruiker 'dit document' of 'deze PDF' zegt zonder naam, gebruik dan een placeholder zoals 'document.pdf'.",
+        "parameters": ["file_path", "pages"]
+      },
+      {
+        "name": "extract_tables",
+        "description": "Vind en extraheer alle tabellen uit een PDF-bestand. Geeft per tabel een lijst van rijen terug. Gebruik voor: 'welke tabellen zitten in dit document', 'haal de tabel op uit pagina 3'.",
+        "parameters": ["file_path", "page"]
+      },
+      {
+        "name": "summarize_document",
+        "description": "Vat de inhoud van een PDF-document samen. Optioneel met een specifieke instructie ('focus op de financiele gegevens'). Gebruik voor: 'vat dit document samen', 'waar gaat dit PDF over', 'analyseer en vat samen'. file_path: bestandsnaam of pad; als niet genoemd, gebruik 'document.pdf'.",
+        "parameters": ["file_path", "instruction"]
+      },
+      {
+        "name": "find_in_document",
+        "description": "Doorzoek een PDF-document op een specifieke vraag of trefwoord. Geeft relevante passages terug. Gebruik voor: 'zoek in dit document naar X', 'staat er iets over Y in dit PDF'.",
+        "parameters": ["file_path", "query"]
+      }
+    ]
   }
 }
