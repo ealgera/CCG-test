@@ -1,82 +1,104 @@
-# Handoff: Sage Ontleder — B-08 DomainRegistry gebouwd, uitvoering werkend
+# Handoff: Skills als domein-implementatie — Documenten + Voeding werkend
 
-**Datum:** 2026-04-06
+**Datum:** 2026-04-07
 **Branch:** master
-**Laatste commit:** 3955305 — feat(registry): DomainRegistry + execute_plan — ontleder gekoppeld aan uitvoering (B-08)
+**Laatste commit:** 7f458d9 — feat(skills): Voeding domein — calorietracker als tweede Skill-implementatie
 
 ---
 
 ## Doel
 
-Een persoonlijke assistent (PA) bouwen die gebruikersvragen ontleedt naar domeinen/primitieven én die primitieven uitvoert via een `DomainRegistry`. Strategisch doel: PoC voor MyClaw-revisie richting MCP-gebaseerde architectuur.
+Skills als domein-implementatie bewijzen: een SKILL.md beschrijft hoe een AI een API/library moet gebruiken, en de DomainRegistry dispatcht naar deterministische handlers of AI-gestuurde sub-agents. Twee patronen bewezen: lokale library (pymupdf4llm) en REST API (calorietracker).
 
 ---
 
 ## Afgerond deze sessie
 
-- [x] **`domain_registry.py` gebouwd** — `DomainRegistry` laadt `domains.json`, registreert Python-callables per `(domein, primitief)`, dispatcht via `dispatch()`, genereert pydantic-ai `FunctionToolset` via `to_toolset()`
-- [x] **Google Tasks als eerste implementatie** — `register_taken()` registreert 4 primitieven; auth-logica gekopieerd uit `tasks_mcp_server.py` (geen MCP-decorator overhead)
-- [x] **`--execute` flag in CLI** — na elke ontleding worden stappen daadwerkelijk uitgevoerd en output getoond
-- [x] **`execute_plan()` met data-flow** — `output_as` + pad-expressies (`task_list[0].id`) worden opgelost; `_resolve_ref()` + `_navigate_path()` helpers
-- [x] **Afhankelijkheidsbewaking** — stappen die input nodig hebben van een gefaalde stap worden overgeslagen
-- [x] **`depends_on` veld in `ParsedStep`** — expliciete conditionele afhankelijkheden voor "Zo ja..." vragen; prompt uitgebreid
-- [x] **`Domain`/`Primitive` modellen verplaatst** naar `domain_registry.py`; `ontleder_cli.py` importeert ze daar vandaan
-- [x] **`domains.json` Taken gecorrigeerd** — beschrijving verduidelijkt (geen tijdstip, `YYYY-MM-DD`), `tasklist_id` als context_var met `@default`
-- [x] **`_to_api_due()` helper** — zet `YYYY-MM-DD` automatisch om naar RFC 3339 voor de API
-- [x] **21 unit tests** in `tests/test_domain_registry.py` — alle groen
-- [x] **B-09 gedocumenteerd** in backlog — conditionele uitvoering als long-term item
+- [x] **Documenten domein als eerste Skill** — `register_documenten_skill()` in `domain_registry.py`, 4 primitieven (extract_text, extract_tables, summarize_document, find_in_document)
+- [x] **Voeding domein als tweede Skill** — `register_voeding_skill()`, 7 primitieven (daily_summary, list_meals, search_food, log_weight, get_weight_logs, get_trends, macro_report)
+- [x] **Hybrid dispatch patroon** — deterministische handlers voor eenvoudige operaties (extract_text, alle Voeding-endpoints) + AI sub-agents voor interpretatieve taken (summarize_document, find_in_document)
+- [x] **`register_skill()` methode** — registreert SKILL.md pad, `_make_skill_handler()` factory maakt closures per primitief die als gewone callables registreren — `dispatch()` en `execute_plan()` ongewijzigd
+- [x] **SKILL.md bestanden** — `.agents/skills/documenten/SKILL.md` (pymupdf4llm) en `.agents/skills/voeding/SKILL.md` (REST API)
+- [x] **`--verbose` flag** — `_vlog()` helper toont handler type, API calls, bestandspaden, prompt/result grootte
+- [x] **Ontleder herkent Documenten** — SYSTEM_PROMPT regel + domains.json beschrijving bijgewerkt ("plan de stap toch")
+- [x] **32 unit tests** — 8 Documenten, 3 Voeding, rest bestaand; allemaal groen
+- [x] **60 testvragen** — D1-D5 (Documenten), V1-V5 (Voeding) toegevoegd aan testset.json
+- [x] **Live getest** — Documenten (PDF samenvatten, tabellen, zoeken) en Voeding (dagoverzicht, macro's) werken end-to-end
 
 ---
 
 ## Volgende stappen
 
-- [ ] **Meer domeinen implementeren achter registry** — voor de hand liggend: Gmail (`Mail`) en Google Calendar (`Agenda`), zie `domains.json` en `BUILD_CATALOG.json`. Patroon: zelfde als `register_taken()` in `domain_registry.py`.
-- [ ] **B-09a — conditioneel veld** — `condition`-veld in `ParsedStep` zodat runtime een stap kan overslaan op basis van de output van een eerdere stap (niet alleen via `depends_on` op naam).
-- [ ] **Verkennen: PA genereert implementaties** vanuit `api_hint` in `BUILD_CATALOG.json` — stap 2 van "drie niveaus tooling-bouw".
+- [ ] **Mail domein implementeren** — Gmail API, OAuth al aanwezig. Patroon: `register_mail()` zoals `register_taken()`
+- [ ] **Agenda domein implementeren** — Google Calendar API, zelfde auth-infra
+- [ ] **B-09a — conditioneel veld** — `condition` in `ParsedStep` voor "Zo ja..." logica
+- [ ] **Verkennen: PA genereert implementaties** vanuit `api_hint` in `BUILD_CATALOG.json`
+- [ ] **Batch-run op 60 vragen** — score meten met nieuwe domeinen
 
 ---
 
 ## Sleutelbeslissingen
 
-- **pydantic-ai `FunctionToolset` i.p.v. raw Gemini FunctionDeclarations**: pydantic-ai vertaalt automatisch; provider-agnostisch. Tool-namen: `Domein__primitief` (dubbel underscore, geen `/`).
-- **`Domain`/`Primitive` modellen in `domain_registry.py`**: voorkomt circular imports. `ontleder_cli.py` importeert ze vandaar.
-- **`execute_plan()` in `ontleder_cli.py`**: heeft `ParsedStep`/`OntledingResult` nodig; die blijven in `ontleder_cli.py`. Geen circular import.
-- **Google Tasks functies gekopieerd, niet geïmporteerd uit `tasks_mcp_server.py`**: die importeert `mcp.server.fastmcp` en initialiseert een `FastMCP` bij import — ongewenste overhead. TODO: later naar gedeeld auth-module.
-- **`depends_on` voor conditionele stappen**: stappen die "Zo ja..." logica uitdrukken verwijzen expliciet naar de `output_as` naam van de voorwaardestap, ook als de parameters er niet naar verwijzen.
+- **Skills zijn provider-agnostiek**: SKILL.md is documentatie die elke AI kan lezen — geen Anthropic-afhankelijkheid. Werkt met Gemini, Claude, GPT.
+- **Hybrid dispatch**: Deterministische handlers voor CRUD/fetch, AI sub-agents alleen voor interpretatieve taken. Houdt kosten laag en snelheid hoog.
+- **Closures via `_make_skill_handler()`**: Skills registreren als gewone callables — dispatch() en execute_plan() hoefden niet aangepast.
+- **Twee Skill-patronen bewezen**: Lokale library (pymupdf4llm, geen netwerk) en REST API (HTTP calls naar calorietracker). Zelfde registratiemechanisme.
 
 ---
 
 ## Doodlopende wegen
 
-- **`tasklist_id: 'primary'`** — `primary` is Google Calendar, niet Tasks. Opgelost via context_var `@default`.
-- **`task_id: 'task_list[0].id'` als letterlijke string** — execute_plan deed alleen exacte string-matching. Opgelost via `_resolve_ref()` + `_navigate_path()`.
-- **create_task uitvoeren ook als search_emails faalde** — `depends_on` was leeg als params hardcoded waren. Opgelost via `depends_on` veld + prompt-uitbreiding.
+- **Ontleder herkende Documenten niet**: Bij "analyseer deze PDF" kwamen geen stappen. Opgelost door (1) domains.json beschrijving aan te passen ("plan de stap toch — de runtime lost het pad op"), (2) expliciete regel in SYSTEM_PROMPT.
+- **Ruff F541 f-strings**: Drie `f"literal"` zonder variabelen. Fix: `f` prefix verwijderen.
 
 ---
 
 ## Bestanden
 
-- `domain_registry.py` — **NIEUW**: DomainRegistry, Domain/Primitive modellen, load_registry(), Google Tasks implementaties
-- `ontleder_cli.py` — uitgebreid: imports uit domain_registry, StepResult, execute_plan, depends_on in ParsedStep, --execute flag, print_execution
-- `domains.json` — Taken domein gecorrigeerd (beschrijving, due-formaat, tasklist_id context_var)
-- `tests/test_domain_registry.py` — **NIEUW**: 21 unit tests
-- `backlog.md` — B-08 afgevinkt, B-09 conditionele uitvoering toegevoegd
-- `.agents/plans/domain-registry.md` — implementatieplan B-08
+- `domain_registry.py` — uitgebreid: `register_skill()`, `register_documenten_skill()`, `register_voeding_skill()`, `_make_skill_handler()`, verbose logging, 11 skill handlers
+- `ontleder_cli.py` — uitgebreid: `--verbose`, documents_dir in USER_CONTEXT, Documenten-regel in SYSTEM_PROMPT
+- `domains.json` — 9 domeinen (was 7): Documenten + Voeding toegevoegd
+- `tests/test_domain_registry.py` — 32 tests (was 21): Documenten + Voeding Skill tests
+- `testset.json` — 60 vragen (was 50): D1-D5, V1-V5
+- `.agents/skills/documenten/SKILL.md` — NIEUW: pymupdf4llm Skill beschrijving
+- `.agents/skills/voeding/SKILL.md` — NIEUW: calorietracker REST API Skill beschrijving
+- `.agents/plans/documenten-skill-domein.md` — NIEUW: implementatieplan
+- `pyproject.toml` — pymupdf4llm dependency + pytest pythonpath
 
 ---
 
 ## Huidige staat
 
 - **Ruff:** schoon
-- **Tests:** 21/21 groen
-- **Git:** clean, alles gecommit
-- **Ontleder:** 90% op 50 vragen (ongewijzigd — geen regressie door refactor)
-- **Uitvoering:** Google Tasks werkend (`list_tasks`, `create_task`, `complete_task`, `update_task`); Mail/Agenda/overige domeinen nog niet geïmplementeerd
+- **Tests:** 32/32 groen
+- **Git:** clean (3 ongetrackte test-PDF's in tests/)
+- **Ontleder:** 90% op 50 vragen (niet opnieuw gemeten met 60)
+- **Uitvoering:** Taken, Documenten, Voeding werkend end-to-end; Mail/Agenda nog niet
 
 ---
 
 ## Context voor volgende sessie
 
-De PoC-keten is gesloten: vraag → ontleding → dispatch → echte API-call. Google Tasks werkt end-to-end. De volgende logische stap is meer domeinen implementeren achter de registry — Gmail en Google Calendar zijn voor de hand liggend (OAuth-infrastructuur is al aanwezig). Het patroon staat: kopieer de auth-logica, schrijf pure functies zonder MCP-decorators, registreer via een `register_X()` methode.
+Skills als domein-implementatie is bewezen met twee patronen (library + REST API). De DomainRegistry groeit organisch: `register_skill()` + deterministische handlers voor eenvoudige operaties, AI sub-agents voor interpretatie. Volgende logische stap is Mail of Agenda implementeren — die gebruiken tooling (hand-coded functies, zoals Taken), geen Skills. Alternatief: batch-run op 60 vragen om regressie te meten.
 
-**Aanbevolen eerste actie:** Lees `domain_registry.py` (register_taken + Google Tasks functies) als patroon, en `domains.json` voor de Mail-primitieven. Bouw `register_mail()` met Gmail API — OAuth scope: `https://www.googleapis.com/auth/gmail.modify`.
+**Aanbevolen eerste actie:** `python scorer.py --batch --testset testset.json` om de score op 60 vragen te meten met de nieuwe domeinen.
+
+---
+
+## Opgedane kennis (voor nieuwe bijdragers)
+
+### Tooling
+- **Package manager:** `uv` (niet pip/poetry)
+- **Linting:** `ruff` (geconfigureerd in pyproject.toml)
+- **Type-checking:** `pyright` bewust uitgesteld tot codebase complexer wordt
+- **Taal:** sessies en documentatie in het Nederlands
+
+### Lessen uit eerdere iteraties
+
+- **Verifier werkt niet als generieke LLM-reviewer.** Twee batches (-5% tot -6% netto). Hetzelfde model kan zijn eigen output niet betrouwbaar reviewen. Code blijft als opt-in (`--verify`), niet aanbevelen.
+- **Pro model scoort slechter dan flash-lite op deze taak.** Pro hallucineert vaker, herkent gaps minder goed. Gebruik flash-lite als standaard.
+- **Prompt lean houden — elke extra regel kan iets anders breken.** Meerdere keren bewezen: een fix voor vraag X breekt vraag Y. Veranderingen altijd isoleren (één per batch).
+- **Expected-correcties zijn soms de juiste fix, niet promptwijzigingen.** Als het model consistent iets anders geeft, onderzoek eerst of het model gelijk heeft.
+- **Stabiele baseline is ~90-95%, niet 100%.** Gaps-veld voegt schema-complexiteit toe. Resterende fouten zijn model-variantie of genuinely ambigue primitieven.
+- **GapSpec niet in LLM-schema zetten.** LLM produceert alleen `gaps: List[str]`. `enrich_gaps()` converteert daarna deterministisch naar `GapSpec` via `BUILD_CATALOG.json`.
+- **Skills zijn provider-agnostiek.** SKILL.md is documentatie die elke AI kan lezen — geen Anthropic- of Claude-afhankelijkheid. De dispatch-laag (pydantic-ai, Gemini, etc.) is inwisselbaar, de Skill zelf niet.

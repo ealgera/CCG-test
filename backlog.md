@@ -3,7 +3,7 @@
 **Project:** Ontleder CLI — vraag → domeinen + primitieven  
 **Doel:** PoC voor een revisie van MyClaw's labeling- en gap-detectie architectuur richting MCP-gebaseerde spokes.  
 **Strategisch doel:** De ontleder aantoonbaar maken als fundament voor MyClaw — zodat het MyClaw-team dit kan overnemen en integreren.  
-**Huidige staat:** 90% op 50 testvragen (Batch-17, 2026-04-06). Baseline opgeslagen in `baseline_results.json`.
+**Huidige staat:** 90% op 50 testvragen (Batch-17, 2026-04-06). 60 vragen totaal (D1-D5 Documenten, V1-V5 Voeding toegevoegd). Baseline opgeslagen in `baseline_results.json`.
 
 ---
 
@@ -175,6 +175,20 @@
 - [x] `--execute` flag in CLI — ontleder-output dispatcht naar registry, output getoond per stap
 - [x] Data-flow: `output_as` + pad-expressies (`task_list[0].id`) opgelost in `execute_plan()`
 - [x] Afhankelijkheidsbewaking: stappen die input nodig hebben van een gefaalde stap worden overgeslagen
+
+### B-10 — Skills als domein-implementatie
+
+**Wat:** Domeinen die niet via hand-coded Python-functies werken maar via een SKILL.md — een beschrijving die elke AI kan lezen om een API/library te bedienen. Twee patronen bewezen: lokale library en REST API.
+
+**Mechanisme:** `register_skill()` registreert SKILL.md pad → `_make_skill_handler()` factory maakt closures per primitief → registreren als gewone callables → `dispatch()` en `execute_plan()` ongewijzigd.
+
+**Hybrid dispatch:** Deterministische handlers voor CRUD/fetch, AI sub-agents (pydantic-ai) alleen voor interpretatieve taken.
+
+- [x] **Documenten** — pymupdf4llm, 4 primitieven (extract_text, extract_tables, summarize_document, find_in_document)
+- [x] **Voeding** — calorietracker REST API, 7 primitieven (daily_summary, list_meals, search_food, log_weight, get_weight_logs, get_trends, macro_report)
+- [x] **`--verbose` flag** — tracing van skill-dispatch (handler type, API calls, bestandspaden)
+- [x] **SKILL.md bestanden** — `.agents/skills/documenten/SKILL.md`, `.agents/skills/voeding/SKILL.md`
+- [x] **32 unit tests**, 60 testvragen
 
 ### Nog open
 
